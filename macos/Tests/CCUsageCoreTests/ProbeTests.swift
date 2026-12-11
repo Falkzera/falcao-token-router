@@ -88,6 +88,42 @@ struct ClaudeUsageProbeTests {
             from: "Jan 2 at 9am (UTC)", now: reveillon))
         #expect(cal.component(.year, from: reset) == 2027)
     }
+
+    /// Claude Code 2.1.346 (11/12/2026): a sessão e a semana ganharam um
+    /// trecho de tempo decorrido entre o `used` e o `resets`; a linha por
+    /// modelo não. O parser antigo exigia o `resets` logo depois do `used`,
+    /// perdia as duas e só o Fable chegava à tela. O trecho foi capturado no
+    /// Windows (o JavaScript é o mesmo); a data aqui é a grafia do macOS.
+    @Test("lê a sessão e a semana com o trecho de tempo decorrido")
+    func trechoDecorrido() throws {
+        let texto = """
+        Current session: 7% used · 37m of 5h · resets Sep 18 at 7:29pm (America/Sao_Paulo)
+        Current week (all models): 63% used · day 3 of 7 · resets Sep 21 at 9am (America/Sao_Paulo)
+        Current week (Fable): 48% used · resets Sep 21 at 9am (America/Sao_Paulo)
+        """
+        let r = try ClaudeUsageProbe.parse(texto, now: agora)
+        #expect(r.session == 0.07)
+        #expect(r.sessionResetsAt != nil)
+        #expect(r.weeklyAll == 0.63)
+        #expect(r.weeklyAllResetsAt != nil)
+        #expect(r.weeklyAllResetsAt == r.models.first?.resetsAt)
+        #expect(r.models.first?.percent == 0.48)
+    }
+
+    /// O próximo trecho que aparecer — em qualquer posição, com ou sem
+    /// `resets` — não pode custar a porcentagem de novo.
+    @Test("trecho desconhecido nunca custa a porcentagem")
+    func trechoDesconhecido() throws {
+        let texto = """
+        Current session: 7% used · 37m of 5h
+        Current week (all models): 63% used · resets Sep 21 at 9am (America/Sao_Paulo) · day 3 of 7
+        """
+        let r = try ClaudeUsageProbe.parse(texto, now: agora)
+        #expect(r.session == 0.07)
+        #expect(r.sessionResetsAt == nil)
+        #expect(r.weeklyAll == 0.63)
+        #expect(r.weeklyAllResetsAt != nil)
+    }
 }
 
 @Suite("Sonda: por qual perfil medir")
