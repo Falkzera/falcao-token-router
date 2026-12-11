@@ -33,3 +33,9 @@
 - 25/10/2026: código de saída diferente de zero só é "sem login" quando o stdout fala de login
   (a regra do macOS desde 04/10); o resto é `Failed`. Com o selo de sem login, uma medição sem
   rede marcava todas as contas. Código zero sem linha `Current` continua sendo "sem login".
+- 11/12/2026: o Claude Code 2.1.346 pôs um trecho de tempo decorrido entre o `used` e o `resets`
+  da sessão e da semana (`· 37m of 5h ·`, `· day 3 of 7 ·`); a linha por modelo não ganhou. A
+  regex exigia o `resets` logo depois do `used`, e o "Medir contas" passou a gravar só o Fable
+  (5h e 7d em "—"). Agora a regex vai só até o `used` e `reset_segment` procura o trecho
+  `resets …` entre os separados por `·`, em qualquer posição — trecho novo não custa mais a
+  porcentagem.

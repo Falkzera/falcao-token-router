@@ -9,6 +9,14 @@ a fix on one platform never waits for the other's calendar.
 
 ## [Unreleased]
 
+### Fixed
+
+- **Measure accounts shows the 5-hour and weekly percentages again.** Claude Code
+  2.1.346 added the elapsed time to those two lines of `/usage` (`37m of 5h`,
+  `day 3 of 7`), and the probe stopped reading them: after a measurement only the
+  per-model badge was left, with `—` in the 5h and 7d columns. The probe now
+  ignores any extra piece on those lines.
+
 ## [1.1.0] — 2026-10-25
 
 A usage history, a tag on the account that needs signing in again, and the

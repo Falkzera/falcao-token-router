@@ -33,6 +33,7 @@ Nenhuma das duas fala com `api.anthropic.com`. Quem faz requisição é o client
 
 - 2026-10-21: a sonda deixou de ser só "botão e comando": com o app aberto ela roda **de 5 em 5 horas por conta** (`Engine/MeasureSchedule.swift`), para a aba Histórico — umas 5 medições por conta por dia, com uma chave nos Ajustes que a desliga. Nunca no laço de 3 minutos. A montagem da amostra, que o store e a CLI faziam cada um à mão, foi para o `ProbeRecord`.
 - 2026-10-25: saída de código zero sem nenhuma linha `Current` é "sem login" (`ClaudeUsageProbe.interpret`), a regra do Windows. O `claude` deslogado sai com 0 e só o resumo do `--print`; antes isso caía em `unrecognized`, e a conta nunca ganhava o selo de sem login. Formato novo é só quando há linha `Current` e ela não se lê.
+- 2026-12-11: o Claude Code 2.1.346 pôs um trecho de tempo decorrido entre o `used` e o `resets` da sessão e da semana (`· 37m of 5h ·`, `· day 3 of 7 ·`); a linha por modelo não ganhou. A regex exigia o `resets` logo depois do `used`, e a sonda passou a ler só o Fable — 5h e 7d sumiam de toda conta medida. Agora a regex vai só até o `used` e `resetSegment` procura o trecho `resets …` entre os separados por `·`, em qualquer posição. Visto e corrigido no Windows; o JavaScript é o mesmo, e a regex do macOS era idêntica.
 
 ## Pendências conhecidas
 - A sonda mede uma conta por vez, em série. Cinco contas levam ~15s. Paralelizar é possível, mas cada uma sobe um Node — vale medir a pressão antes.
