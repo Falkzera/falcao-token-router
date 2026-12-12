@@ -9,6 +9,15 @@ a fix on one platform never waits for the other's calendar.
 
 ## [Unreleased]
 
+### Changed
+
+- **Switching accounts within one organization no longer stops the session to
+  ask.** Since Claude Code 2.1.331, a live session whose account changes asks
+  whether to go on with the new one; 2.1.346 added *Continue, and don't ask
+  again*. The router now records that answer for every pair of accounts in the
+  group that belong to the same organization, before each switch. Between
+  organizations Claude Code still asks.
+
 ## [1.1.0] — 2026-10-25
 
 A usage history, a tag on the account that needs signing in again, and the

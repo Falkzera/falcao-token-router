@@ -704,6 +704,54 @@ fn a_real_hot_swap_leaves_a_fresh_mtime_and_mirrors_back() {
     );
 }
 
+/// Claude Code 2.1.346 (12/12/2026): trocar a conta de uma sessão viva abre um
+/// diálogo, e "Continue, and don't ask again" grava a troca no
+/// `approvedAccountMoves` do `.claude.json` do perfil. A troca já deixa
+/// aprovadas as trocas entre as contas do grupo da MESMA organização, nos dois
+/// sentidos — entre organizações a pergunta continua.
+#[test]
+fn a_real_swap_approves_the_moves_within_the_organization() {
+    let tmp = tempfile::tempdir().unwrap();
+    let dir = |name: &str| ConfigDir::dedicated(tmp.path().join(name).to_string_lossy());
+    let (home_a, home_b, home_c, group_dir) =
+        (dir("casa-a"), dir("casa-b"), dir("casa-c"), dir("grupo"));
+    seed_home(&home_a, "conta1@exemplo.com", "a");
+    seed_home(&home_b, "conta2@exemplo.com", "b");
+    seed_home(&home_c, "conta3@exemplo.com", "c");
+    let member = |email: &str, home: &ConfigDir, uuid: &str, org: &str| {
+        let mut acc = account(email, "x");
+        acc.home = home.clone();
+        acc.identity.raw.insert("accountUuid".into(), uuid.into());
+        acc.identity
+            .raw
+            .insert("organizationUuid".into(), org.into());
+        acc
+    };
+    let a = member("conta1@exemplo.com", &home_a, "a-1", "org-acme");
+    let b = member("conta2@exemplo.com", &home_b, "b-2", "org-acme");
+    let c = member("conta3@exemplo.com", &home_c, "c-3", "org-outra");
+    let group = group_of("trabalho", group_dir.clone(), &[&a, &b, &c]);
+    let config = config_of(&[&a, &b, &c], &[&group]);
+    let engine = RotationEngine::new(
+        Arc::new(FileCredentialStore::new()),
+        vec![Arc::new(AnthropicAdapter) as Arc<dyn ProviderAdapter>],
+    );
+
+    engine.activate(&a, &group, &config).unwrap();
+    engine.activate(&b, &group, &config).unwrap();
+
+    let root: serde_json::Value =
+        serde_json::from_slice(&fs::read(group_dir.global_config_path()).unwrap()).unwrap();
+    assert_eq!(
+        root["approvedAccountMoves"],
+        serde_json::json!({
+            "login:a-1:org-acme>login:b-2:org-acme": true,
+            "login:b-2:org-acme>login:a-1:org-acme": true
+        })
+    );
+    assert_eq!(root["oauthAccount"]["emailAddress"], "conta2@exemplo.com");
+}
+
 /// Um `.credentials.json` do grupo pego no meio de uma escrita não é espalhado
 /// para a casa: o espelho não acontece e a casa fica como estava.
 #[test]

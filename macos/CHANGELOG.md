@@ -6,6 +6,15 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- **Switching accounts within one organization no longer stops the session to
+  ask.** Since Claude Code 2.1.331, a live session whose account changes asks
+  whether to go on with the new one; 2.1.346 added *Continue, and don't ask
+  again*. The router now records that answer for every pair of accounts in the
+  group that belong to the same organization, before each switch. Between
+  organizations Claude Code still asks.
+
 ## [1.1.1] — 2026-11-04
 
 ### Fixed

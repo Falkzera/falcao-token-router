@@ -21,7 +21,7 @@ use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use super::account_model::Account;
+use super::account_model::{Account, AccountIdentity};
 use super::anthropic_adapter::AnthropicAdapter;
 use super::config_dir::ConfigDir;
 use super::credential_store::CredentialStore;
@@ -143,6 +143,19 @@ impl RotationEngine {
                 self.mirror_group_to_home(leaving, &group_location)?;
             }
         }
+
+        // As trocas entre as contas do grupo da mesma organização ficam
+        // aprovadas ANTES da credencial e da identidade novas: a sessão viva
+        // pararia para perguntar se segue com a outra conta (Claude Code
+        // 2.1.346), e precisa encontrar a aprovação já no arquivo quando
+        // enxergar a conta nova. Melhor esforço: se falhar, a troca acontece
+        // e o diálogo aparece, como antes.
+        let in_group = config.accounts_in(group);
+        let mut members: Vec<&AccountIdentity> = in_group.iter().map(|a| &a.identity).collect();
+        if !in_group.iter().any(|a| a.id == account.id) {
+            members.push(&account.identity);
+        }
+        let _ = adapter.approve_moves(&members, &group.config_dir);
 
         // Credencial (mtime novo: é o que faz a sessão viva reler) e identidade
         // andam juntas. Com a credencial nova e a identidade velha, o próximo

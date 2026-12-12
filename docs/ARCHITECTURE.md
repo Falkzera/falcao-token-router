@@ -96,6 +96,15 @@ proved on a real session before anything else was built. (On Windows the copy is
 a freshly written file — temp + rename — so its modification time changes; a
 copy that keeps the old timestamp swaps nothing.)
 
+Since Claude Code 2.1.331 a conversation belongs to the account that started it,
+and a live session whose sign-in changes stops and asks whether to go on with
+the new account. 2.1.346 added *Continue, and don't ask again*, which records the
+pair under `approvedAccountMoves` in the profile's `.claude.json`. So before
+step 1 the swap records every pair of the group's accounts that belong to the
+**same organization**, both ways (`ProviderAdapter.approveMoves`), and the swap
+stays silent. Between organizations the question stays: that is the moment a
+conversation would move to another organization's account, and the user decides.
+
 Two rules make it safe, and both exist because their absence killed accounts:
 
 - **Mirror before you swap.** While an account is active, Claude Code refreshes

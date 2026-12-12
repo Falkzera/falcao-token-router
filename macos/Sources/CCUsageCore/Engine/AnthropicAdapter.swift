@@ -91,4 +91,94 @@ public struct AnthropicAdapter: ProviderAdapter {
     public func launchCommand() -> (executable: String, arguments: [String]) {
         ("claude", [])
     }
+
+    // MARK: - Trocas aprovadas
+
+    /// A chave com que o Claude Code lembra uma troca aprovada:
+    /// `login:<conta>:<org>>login:<conta>:<org>`.
+    ///
+    /// Desde o 2.1.331 cada transcript tem dono (a conta que o começou), e a
+    /// sessão viva cuja conta troca para e pergunta se segue com a nova. No
+    /// 2.1.346 (12/12/2026) o diálogo ganhou "Continue, and don't ask again for
+    /// <de> → <para>", que grava esta chave com `true` em `approvedAccountMoves`
+    /// no `.claude.json` do perfil. Formato lido no arquivo de verdade (no
+    /// Windows; o JavaScript é o mesmo); os ids são os `accountUuid` /
+    /// `organizationUuid` do `oauthAccount`, e `login` é o meio da conta (OAuth
+    /// do claude.ai, o único que o router rotaciona). O JS agora vem compilado e
+    /// não deu para ler se o sentido inverso também vale — por isso
+    /// `sameOrgMoves` aprova os dois.
+    public static func moveKey(from: AccountIdentity, to: AccountIdentity) -> String? {
+        guard let f = owner(from), let t = owner(to) else { return nil }
+        return "login:\(f.account):\(f.org)>login:\(t.account):\(t.org)"
+    }
+
+    /// As trocas a aprovar: todo par ordenado de contas distintas da MESMA
+    /// organização. Entre organizações a pergunta tem motivo — a conversa de uma
+    /// passaria a correr na conta da outra — e fica com o usuário. Todos os
+    /// pares, e não só "a que sai → a que entra": o dono do transcript é quem o
+    /// começou, que depois de duas trocas já não é a conta que sai.
+    public static func sameOrgMoves(_ identities: [AccountIdentity]) -> [String] {
+        var keys: [String] = []
+        for from in identities {
+            for to in identities {
+                guard let f = owner(from), let t = owner(to),
+                      f.account != t.account, f.org == t.org,
+                      let key = moveKey(from: from, to: to), !keys.contains(key)
+                else { continue }
+                keys.append(key)
+            }
+        }
+        return keys
+    }
+
+    /// Acrescenta as chaves que faltam em `approvedAccountMoves`; devolve se
+    /// mudou algo. Chave existente fica como está (inclusive com outro valor),
+    /// e um `approvedAccountMoves` que não é objeto é formato desconhecido: não
+    /// se mexe.
+    static func spliceMoves(_ root: inout [String: Any], keys: [String]) -> Bool {
+        guard !keys.isEmpty else { return false }
+        var moves: [String: Any] = [:]
+        if let existing = root["approvedAccountMoves"] {
+            guard let object = existing as? [String: Any] else { return false }
+            moves = object
+        }
+        var changed = false
+        for key in keys where moves[key] == nil {
+            moves[key] = true
+            changed = true
+        }
+        if changed { root["approvedAccountMoves"] = moves }
+        return changed
+    }
+
+    /// Grava as trocas entre contas da mesma organização (`sameOrgMoves`). Só
+    /// regrava quando falta alguma: o `.claude.json` é o arquivo que o Claude
+    /// Code grava o tempo todo. Sem par a aprovar, nada acontece; um arquivo
+    /// que existe e não se lê não é regravado.
+    public func approveMoves(between accounts: [AccountIdentity],
+                             inConfigDir dir: ConfigDir) throws {
+        let keys = Self.sameOrgMoves(accounts)
+        guard !keys.isEmpty else { return }
+        let url = dir.globalConfigURL
+        var root: [String: Any] = [:]
+        if let data = readFile(url) {
+            guard let parsed = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
+            else { return }
+            root = parsed
+        }
+        guard Self.spliceMoves(&root, keys: keys) else { return }
+        try FileManager.default.createDirectory(
+            at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        let out = try JSONSerialization.data(withJSONObject: root,
+                                             options: [.prettyPrinted, .sortedKeys])
+        try writeFile(out, url)
+    }
+
+    /// A conta e a organização de uma identidade, como o Claude Code as nomeia.
+    private static func owner(_ identity: AccountIdentity) -> (account: String, org: String)? {
+        guard let account = identity.raw["accountUuid"]?.stringValue, !account.isEmpty,
+              let org = identity.raw["organizationUuid"]?.stringValue, !org.isEmpty
+        else { return nil }
+        return (account, org)
+    }
 }

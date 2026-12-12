@@ -270,3 +270,131 @@ fn write_identity_in_the_default_profile_writes_beside_the_directory() {
         Some("padrao@exemplo.com")
     );
 }
+
+// --- Trocas aprovadas (`approvedAccountMoves`, Claude Code 2.1.346) ---
+
+/// Uma identidade com os ids que o Claude Code usa na chave da aprovação.
+fn owned(email: &str, account: &str, org: &str) -> AccountIdentity {
+    let mut id = identity(email);
+    id.raw.insert("accountUuid".into(), json!(account));
+    id.raw.insert("organizationUuid".into(), json!(org));
+    id
+}
+
+/// A chave que o diálogo grava com "Continue, and don't ask again" — o formato
+/// visto no `.claude.json` de verdade: `login:<conta>:<org>>login:<conta>:<org>`.
+#[test]
+fn the_move_key_is_the_one_the_dialog_writes() {
+    let a = owned("conta1@exemplo.com", "a-1", "org-acme");
+    let b = owned("conta2@exemplo.com", "b-2", "org-acme");
+    assert_eq!(
+        AnthropicAdapter::move_key(&a, &b).as_deref(),
+        Some("login:a-1:org-acme>login:b-2:org-acme")
+    );
+}
+
+/// Só a mesma organização, nos dois sentidos. Entre organizações a pergunta tem
+/// motivo (a conversa de uma passaria a correr na conta da outra) e fica; conta
+/// sem os ids, ou a mesma conta duas vezes, não gera chave.
+#[test]
+fn only_moves_within_one_organization_are_approved_both_ways() {
+    let a = owned("conta1@exemplo.com", "a-1", "org-acme");
+    let b = owned("conta2@exemplo.com", "b-2", "org-acme");
+    let other = owned("conta3@exemplo.com", "c-3", "org-outra");
+    let unknown = identity("conta4@exemplo.com");
+    let twin = owned("conta1@exemplo.com", "a-1", "org-acme");
+
+    let mut keys = AnthropicAdapter::same_org_moves(&[&a, &b, &other, &unknown, &twin]);
+    keys.sort();
+    assert_eq!(
+        keys,
+        vec![
+            "login:a-1:org-acme>login:b-2:org-acme".to_string(),
+            "login:b-2:org-acme>login:a-1:org-acme".to_string(),
+        ]
+    );
+}
+
+/// O que já está no arquivo fica: as aprovações que o usuário deu pelo diálogo,
+/// as outras chaves do `.claude.json` e um valor que não é `true`.
+#[test]
+fn approve_moves_adds_only_what_is_missing() {
+    let tmp = tempfile::tempdir().unwrap();
+    let dir = dedicated(tmp.path());
+    std::fs::write(
+        dir.global_config_path(),
+        br#"{"projects":{"x":1},"approvedAccountMoves":{"login:z:o>login:y:o":true,"login:a-1:org-acme>login:b-2:org-acme":false}}"#,
+    )
+    .unwrap();
+    let a = owned("conta1@exemplo.com", "a-1", "org-acme");
+    let b = owned("conta2@exemplo.com", "b-2", "org-acme");
+
+    AnthropicAdapter.approve_moves(&[&a, &b], &dir).unwrap();
+
+    let root = read_root(&dir);
+    assert_eq!(root["projects"], json!({"x": 1}));
+    assert_eq!(
+        root["approvedAccountMoves"],
+        json!({
+            "login:z:o>login:y:o": true,
+            "login:a-1:org-acme>login:b-2:org-acme": false,
+            "login:b-2:org-acme>login:a-1:org-acme": true
+        })
+    );
+}
+
+/// Tudo já aprovado: o arquivo não é regravado — é o mesmo que o Claude Code
+/// grava o tempo todo, e cada troca o regravaria à toa.
+#[test]
+fn approve_moves_does_not_rewrite_when_nothing_is_missing() {
+    let tmp = tempfile::tempdir().unwrap();
+    let dir = dedicated(tmp.path());
+    let a = owned("conta1@exemplo.com", "a-1", "org-acme");
+    let b = owned("conta2@exemplo.com", "b-2", "org-acme");
+    AnthropicAdapter.approve_moves(&[&a, &b], &dir).unwrap();
+    let path = dir.global_config_path();
+    let old = std::time::SystemTime::UNIX_EPOCH + std::time::Duration::from_secs(1_000_000_000);
+    std::fs::OpenOptions::new()
+        .write(true)
+        .open(&path)
+        .unwrap()
+        .set_modified(old)
+        .unwrap();
+
+    AnthropicAdapter.approve_moves(&[&a, &b], &dir).unwrap();
+
+    assert_eq!(std::fs::metadata(&path).unwrap().modified().unwrap(), old);
+}
+
+/// Um `approvedAccountMoves` que não é objeto é um formato que este app não
+/// conhece: fica como está.
+#[test]
+fn approve_moves_leaves_an_unknown_shape_alone() {
+    let tmp = tempfile::tempdir().unwrap();
+    let dir = dedicated(tmp.path());
+    std::fs::write(
+        dir.global_config_path(),
+        br#"{"approvedAccountMoves":["x"]}"#,
+    )
+    .unwrap();
+    let a = owned("conta1@exemplo.com", "a-1", "org-acme");
+    let b = owned("conta2@exemplo.com", "b-2", "org-acme");
+
+    AnthropicAdapter.approve_moves(&[&a, &b], &dir).unwrap();
+
+    assert_eq!(read_root(&dir)["approvedAccountMoves"], json!(["x"]));
+}
+
+/// Sem par da mesma organização não há o que aprovar, e um perfil que ainda não
+/// tem `.claude.json` não ganha um só por isso.
+#[test]
+fn approve_moves_without_a_pair_touches_nothing() {
+    let tmp = tempfile::tempdir().unwrap();
+    let dir = dedicated(tmp.path());
+    let a = owned("conta1@exemplo.com", "a-1", "org-acme");
+    let other = owned("conta3@exemplo.com", "c-3", "org-outra");
+
+    AnthropicAdapter.approve_moves(&[&a, &other], &dir).unwrap();
+
+    assert!(!dir.global_config_path().exists());
+}
