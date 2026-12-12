@@ -62,6 +62,12 @@ final class FakeAdapter: ProviderAdapter, @unchecked Sendable {
         lock.lock(); defer { lock.unlock() }
         identities[dir.raw] = nil
     }
+    /// As aprovações de troca que o motor pediu: os e-mails e o perfil.
+    private(set) var approvals: [(emails: [String], dir: String)] = []
+    func approveMoves(between accounts: [AccountIdentity], inConfigDir dir: ConfigDir) throws {
+        lock.lock(); defer { lock.unlock() }
+        approvals.append((accounts.map(\.email), dir.raw))
+    }
     func launchCommand() -> (executable: String, arguments: [String]) { ("claude", []) }
 }
 
@@ -138,6 +144,19 @@ struct RotationEngineTests {
                                  configDir: .standard(home: "/Users/exemplo"))
         let config = RouterConfig(accounts: [contaA, contaB], groups: [group])
         return (engine, kc, adapter, config, contaA, contaB, group)
+    }
+
+    /// Claude Code 2.1.346: a troca deixa aprovadas, no perfil do grupo, as
+    /// trocas entre as contas do grupo — a sessão viva pararia para perguntar.
+    @Test("trocar pede as aprovações das contas do grupo, no perfil do grupo")
+    func switchApprovesMoves() throws {
+        let (engine, _, adapter, config, contaA, contaB, group) = setup()
+        try engine.activate(contaA, in: group, config: config)
+        try engine.activate(contaB, in: group, config: config)
+
+        let last = try #require(adapter.approvals.last)
+        #expect(last.dir == group.configDir.raw)
+        #expect(Set(last.emails) == ["conta-a@exemplo.com", "conta-b@exemplo.com"])
     }
 
     @Test("ativar copia o segredo da casa para o item do grupo e grava a identidade")
@@ -423,6 +442,111 @@ struct AnthropicAdapterFileTests {
         #expect(root["projects"] != nil)                        // preservado
         #expect(root["hasCompletedOnboarding"] as? Bool == true) // sem isto, tela de login
         try? FileManager.default.removeItem(at: tmp)
+    }
+
+    // MARK: Trocas aprovadas (`approvedAccountMoves`, Claude Code 2.1.346)
+
+    private func owned(_ email: String, _ account: String, _ org: String) -> AccountIdentity {
+        AccountIdentity(email: email, organizationName: "Acme", rateLimitTier: nil,
+                        raw: ["emailAddress": .string(email), "accountUuid": .string(account),
+                              "organizationUuid": .string(org)])
+    }
+
+    private func tempProfile() throws -> (URL, ConfigDir) {
+        let tmp = URL(fileURLWithPath: NSTemporaryDirectory())
+            .appending(path: "adapter-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: tmp, withIntermediateDirectories: true)
+        return (tmp, .dedicated(tmp.path))
+    }
+
+    private func readRoot(_ dir: ConfigDir) throws -> [String: Any] {
+        try JSONSerialization.jsonObject(
+            with: Data(contentsOf: dir.globalConfigURL)) as! [String: Any]
+    }
+
+    /// O formato visto no `.claude.json` de verdade depois de "Continue, and
+    /// don't ask again": `login:<conta>:<org>>login:<conta>:<org>`.
+    @Test("a chave da troca é a que o diálogo grava")
+    func moveKeyFormat() {
+        #expect(AnthropicAdapter.moveKey(from: owned("conta1@exemplo.com", "a-1", "org-acme"),
+                                         to: owned("conta2@exemplo.com", "b-2", "org-acme"))
+                == "login:a-1:org-acme>login:b-2:org-acme")
+    }
+
+    /// Entre organizações a pergunta tem motivo e fica; conta sem os ids, ou a
+    /// mesma conta duas vezes, não gera chave.
+    @Test("só trocas dentro da mesma organização, nos dois sentidos")
+    func sameOrgOnly() {
+        let keys = AnthropicAdapter.sameOrgMoves([
+            owned("conta1@exemplo.com", "a-1", "org-acme"),
+            owned("conta2@exemplo.com", "b-2", "org-acme"),
+            owned("conta3@exemplo.com", "c-3", "org-outra"),
+            AccountIdentity(email: "conta4@exemplo.com", organizationName: nil,
+                            rateLimitTier: nil, raw: [:]),
+            owned("conta1@exemplo.com", "a-1", "org-acme"),
+        ])
+        #expect(keys.sorted() == ["login:a-1:org-acme>login:b-2:org-acme",
+                                  "login:b-2:org-acme>login:a-1:org-acme"])
+    }
+
+    /// O que já está no arquivo fica, e com tudo aprovado o arquivo não é
+    /// regravado — é o mesmo que o Claude Code grava o tempo todo.
+    @Test("approveMoves acrescenta só o que falta e não regrava à toa")
+    func approveMovesAddsMissing() throws {
+        let (tmp, dir) = try tempProfile()
+        defer { try? FileManager.default.removeItem(at: tmp) }
+        try JSONSerialization.data(withJSONObject: [
+            "projects": ["/x": 1],
+            "approvedAccountMoves": ["login:z:o>login:y:o": true,
+                                     "login:a-1:org-acme>login:b-2:org-acme": false],
+        ]).write(to: dir.globalConfigURL)
+        let pair = [owned("conta1@exemplo.com", "a-1", "org-acme"),
+                    owned("conta2@exemplo.com", "b-2", "org-acme")]
+
+        try AnthropicAdapter().approveMoves(between: pair, inConfigDir: dir)
+
+        let root = try readRoot(dir)
+        let moves = try #require(root["approvedAccountMoves"] as? [String: Any])
+        #expect(moves["login:z:o>login:y:o"] as? Bool == true)
+        #expect(moves["login:a-1:org-acme>login:b-2:org-acme"] as? Bool == false)
+        #expect(moves["login:b-2:org-acme>login:a-1:org-acme"] as? Bool == true)
+        #expect(root["projects"] != nil)
+
+        let old = Date(timeIntervalSince1970: 1_000_000_000)
+        try FileManager.default.setAttributes([.modificationDate: old],
+                                              ofItemAtPath: dir.globalConfigURL.path)
+        try AnthropicAdapter().approveMoves(between: pair, inConfigDir: dir)
+        let mtime = try FileManager.default.attributesOfItem(
+            atPath: dir.globalConfigURL.path)[.modificationDate] as? Date
+        #expect(mtime == old)
+    }
+
+    @Test("approvedAccountMoves que não é objeto fica como está")
+    func approveMovesUnknownShape() throws {
+        let (tmp, dir) = try tempProfile()
+        defer { try? FileManager.default.removeItem(at: tmp) }
+        try JSONSerialization.data(withJSONObject: ["approvedAccountMoves": ["x"]])
+            .write(to: dir.globalConfigURL)
+
+        try AnthropicAdapter().approveMoves(
+            between: [owned("conta1@exemplo.com", "a-1", "org-acme"),
+                      owned("conta2@exemplo.com", "b-2", "org-acme")],
+            inConfigDir: dir)
+
+        #expect(try readRoot(dir)["approvedAccountMoves"] as? [String] == ["x"])
+    }
+
+    @Test("sem par da mesma organização, nenhum arquivo é criado")
+    func approveMovesWithoutPair() throws {
+        let (tmp, dir) = try tempProfile()
+        defer { try? FileManager.default.removeItem(at: tmp) }
+
+        try AnthropicAdapter().approveMoves(
+            between: [owned("conta1@exemplo.com", "a-1", "org-acme"),
+                      owned("conta3@exemplo.com", "c-3", "org-outra")],
+            inConfigDir: dir)
+
+        #expect(!FileManager.default.fileExists(atPath: dir.globalConfigURL.path))
     }
 }
 

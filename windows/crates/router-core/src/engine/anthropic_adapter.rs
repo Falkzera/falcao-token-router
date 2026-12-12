@@ -60,6 +60,96 @@ impl AnthropicAdapter {
         // com números que não são dela até o Claude Code sobrescrever.
         root.shift_remove("cachedUsageUtilization");
     }
+
+    /// A chave com que o Claude Code lembra uma troca aprovada:
+    /// `login:<conta>:<org>>login:<conta>:<org>`.
+    ///
+    /// Desde o 2.1.331 cada transcript tem dono (a conta que o começou), e a
+    /// sessão viva cuja conta troca para e pergunta se segue com a nova. No
+    /// 2.1.346 (12/12/2026) o diálogo ganhou "Continue, and don't ask again for
+    /// <de> → <para>", que grava esta chave com `true` em `approvedAccountMoves`
+    /// no `.claude.json` do perfil. Formato lido no arquivo de verdade; os ids
+    /// são os `accountUuid`/`organizationUuid` do `oauthAccount`, e `login` é o
+    /// meio da conta (OAuth do claude.ai, o único que o router rotaciona). O JS
+    /// agora vem compilado e não deu para ler se o sentido inverso também vale —
+    /// por isso `same_org_moves` aprova os dois.
+    pub fn move_key(from: &AccountIdentity, to: &AccountIdentity) -> Option<String> {
+        let (from_account, from_org) = owner(from)?;
+        let (to_account, to_org) = owner(to)?;
+        Some(format!(
+            "login:{from_account}:{from_org}>login:{to_account}:{to_org}"
+        ))
+    }
+
+    /// As trocas a aprovar: todo par ordenado de contas distintas da MESMA
+    /// organização. Entre organizações a pergunta tem motivo — a conversa de
+    /// uma passaria a correr na conta da outra — e fica com o usuário. Todos os
+    /// pares, e não só "a que sai → a que entra": o dono do transcript é quem o
+    /// começou, que depois de duas trocas já não é a conta que sai.
+    pub fn same_org_moves(identities: &[&AccountIdentity]) -> Vec<String> {
+        let mut keys = Vec::new();
+        for from in identities {
+            for to in identities {
+                let (Some((from_account, from_org)), Some((to_account, to_org))) =
+                    (owner(from), owner(to))
+                else {
+                    continue;
+                };
+                if from_account == to_account || from_org != to_org {
+                    continue;
+                }
+                if let Some(key) = Self::move_key(from, to) {
+                    if !keys.contains(&key) {
+                        keys.push(key);
+                    }
+                }
+            }
+        }
+        keys
+    }
+
+    /// Acrescenta as chaves que faltam em `approvedAccountMoves`; devolve se
+    /// mudou algo. Chave existente fica como está (inclusive com outro valor),
+    /// e um `approvedAccountMoves` que não é objeto é formato desconhecido:
+    /// não se mexe.
+    pub fn splice_moves(root: &mut Map<String, Value>, keys: &[String]) -> bool {
+        if keys.is_empty() {
+            return false;
+        }
+        let entry = root
+            .entry("approvedAccountMoves")
+            .or_insert_with(|| Value::Object(Map::new()));
+        let Value::Object(moves) = entry else {
+            return false;
+        };
+        let mut changed = false;
+        for key in keys {
+            if !moves.contains_key(key) {
+                moves.insert(key.clone(), Value::Bool(true));
+                changed = true;
+            }
+        }
+        changed
+    }
+}
+
+/// A conta e a organização de uma identidade, como o Claude Code as nomeia.
+fn owner(identity: &AccountIdentity) -> Option<(&str, &str)> {
+    let field = |name: &str| {
+        identity
+            .raw
+            .get(name)
+            .and_then(Value::as_str)
+            .filter(|s| !s.is_empty())
+    };
+    Some((field("accountUuid")?, field("organizationUuid")?))
+}
+
+fn identity_error(e: JsonFileError) -> IdentityError {
+    match e {
+        JsonFileError::Unreadable { path, reason } => IdentityError::Unreadable { path, reason },
+        JsonFileError::Io { path, source } => IdentityError::Io { path, source },
+    }
 }
 
 impl ProviderAdapter for AnthropicAdapter {
@@ -93,12 +183,7 @@ impl ProviderAdapter for AnthropicAdapter {
         dir: &ConfigDir,
     ) -> Result<(), IdentityError> {
         let path = dir.global_config_path();
-        edit_object(&path, |root| Self::splice_identity(root, identity)).map_err(|e| match e {
-            JsonFileError::Unreadable { path, reason } => {
-                IdentityError::Unreadable { path, reason }
-            }
-            JsonFileError::Io { path, source } => IdentityError::Io { path, source },
-        })?;
+        edit_object(&path, |root| Self::splice_identity(root, identity)).map_err(identity_error)?;
 
         match self.identity(dir) {
             Some(back) if back.email == identity.email => Ok(()),
@@ -115,11 +200,33 @@ impl ProviderAdapter for AnthropicAdapter {
             root.shift_remove("oauthAccount");
             root.shift_remove("cachedUsageUtilization");
         })
-        .map_err(|e| match e {
-            JsonFileError::Unreadable { path, reason } => {
-                IdentityError::Unreadable { path, reason }
+        .map_err(identity_error)
+    }
+
+    /// Grava as trocas entre contas da mesma organização (`same_org_moves`).
+    /// Só regrava quando falta alguma: o `.claude.json` é o arquivo que o
+    /// Claude Code grava o tempo todo, e cada troca o regravaria à toa. Sem par
+    /// a aprovar, nem um perfil sem `.claude.json` ganha um.
+    fn approve_moves(
+        &self,
+        accounts: &[&AccountIdentity],
+        dir: &ConfigDir,
+    ) -> Result<(), IdentityError> {
+        let keys = Self::same_org_moves(accounts);
+        if keys.is_empty() {
+            return Ok(());
+        }
+        let path = dir.global_config_path();
+        if let Ok(data) = read_retrying(&path) {
+            if let Ok(Value::Object(mut root)) = serde_json::from_slice::<Value>(&data) {
+                if !Self::splice_moves(&mut root, &keys) {
+                    return Ok(());
+                }
             }
-            JsonFileError::Io { path, source } => IdentityError::Io { path, source },
+        }
+        edit_object(&path, |root| {
+            Self::splice_moves(root, &keys);
         })
+        .map_err(identity_error)
     }
 }
