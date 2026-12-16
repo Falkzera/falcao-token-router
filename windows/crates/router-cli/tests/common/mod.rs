@@ -20,13 +20,20 @@ pub fn blob(tag: &str) -> String {
     format!(r#"{{"claudeAiOauth":{{"accessToken":"falso-{tag}"}},"mcpOAuth":{{}}}}"#)
 }
 
+/// O `fake-claude` é de outro pacote, então o cargo não dá `CARGO_BIN_EXE_` dele
+/// e o `assert_cmd::cargo_bin` cai no palpite "pasta do teste, sem o `deps`".
+/// O cargo 1.100 (nov/2026) pôs os testes em `target\debug\build\<pacote>\<hash>\out\`
+/// e o palpite errou. Subir a partir do executável do teste acha nos dois layouts.
 pub fn fake_claude() -> PathBuf {
-    let path = assert_cmd::cargo::cargo_bin("fake-claude");
-    assert!(
-        path.is_file(),
-        "fake-claude não foi compilado — rode `cargo test --workspace` (ou scripts\\test.ps1)"
-    );
-    path
+    let name = format!("fake-claude{}", std::env::consts::EXE_SUFFIX);
+    std::env::current_exe()
+        .unwrap()
+        .ancestors()
+        .map(|dir| dir.join(&name))
+        .find(|path| path.is_file())
+        .expect(
+            "fake-claude não foi compilado — rode `cargo test --workspace` (ou scripts\\test.ps1)",
+        )
 }
 
 pub struct Sandbox {
