@@ -68,4 +68,16 @@ pub trait ProviderAdapter: Send + Sync {
     /// velha ali faria o espelho gravar uma credencial morta na casa de quem ela
     /// nomeia. Arquivo ausente: nada a fazer; ilegível: não é regravado.
     fn clear_identity(&self, dir: &ConfigDir) -> Result<(), IdentityError>;
+
+    /// Deixa aprovadas, no perfil, as trocas entre estas contas que o CLI do
+    /// provedor pararia a sessão para perguntar. O motor chama antes de cada
+    /// troca, para a sessão viva já encontrar a aprovação quando enxergar a
+    /// conta nova. Provedor que não pergunta não tem o que fazer.
+    fn approve_moves(
+        &self,
+        _accounts: &[&AccountIdentity],
+        _dir: &ConfigDir,
+    ) -> Result<(), IdentityError> {
+        Ok(())
+    }
 }

@@ -129,6 +129,9 @@ line in group sessions, see [Status line](#status-line).
 With the session still open, click **Use** on the second account in the app. Then
 send another message in the same session: the second account serves it, and the
 e-mail at the end of the status line changes to it. No restart, no `--resume`.
+If the two accounts belong to different organizations, Claude Code first asks
+whether the conversation should go on with the new account; between accounts of
+the same organization the app has already approved the move for you.
 
 The automatic switch is the same move. When the active account passes the group's
 **Switch at** threshold, the router activates the first account in your order that

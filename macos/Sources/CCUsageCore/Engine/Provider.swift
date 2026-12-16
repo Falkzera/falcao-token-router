@@ -47,8 +47,19 @@ public protocol ProviderAdapter: Sendable {
     /// ela nomeia.
     func clearIdentity(inConfigDir dir: ConfigDir) throws
 
+    /// Deixa aprovadas, no perfil, as trocas entre estas contas que o CLI do
+    /// provedor pararia a sessão para perguntar. O motor chama antes de cada
+    /// troca, para a sessão viva já encontrar a aprovação quando enxergar a
+    /// conta nova.
+    func approveMoves(between accounts: [AccountIdentity], inConfigDir dir: ConfigDir) throws
+
     /// O comando e os argumentos para iniciar uma sessão num grupo. O ambiente
     /// (incluindo o `CLAUDE_CONFIG_DIR`, quando o grupo não é o padrão) é
     /// montado por quem chama.
     func launchCommand() -> (executable: String, arguments: [String])
+}
+
+public extension ProviderAdapter {
+    /// Provedor que não pergunta não tem o que aprovar.
+    func approveMoves(between accounts: [AccountIdentity], inConfigDir dir: ConfigDir) throws {}
 }

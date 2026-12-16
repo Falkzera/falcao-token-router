@@ -95,6 +95,17 @@ public struct RotationEngine: Sendable {
             try mirrorGroupToHome(leaving, groupService: groupService)
         }
 
+        // As trocas entre as contas do grupo da mesma organização ficam
+        // aprovadas ANTES do segredo e da identidade novos: a sessão viva
+        // pararia para perguntar se segue com a outra conta (Claude Code
+        // 2.1.346), e precisa encontrar a aprovação já no arquivo quando
+        // enxergar a conta nova. Melhor esforço: se falhar, a troca acontece e
+        // o diálogo aparece, como antes.
+        let inGroup = config.accounts(in: group)
+        var members = inGroup.map(\.identity)
+        if !inGroup.contains(where: { $0.id == account.id }) { members.append(account.identity) }
+        try? adapter.approveMoves(between: members, inConfigDir: group.configDir)
+
         // Segredo e identidade andam juntos. Com o segredo novo e a identidade
         // velha, o próximo espelho gravaria a credencial desta conta na casa da
         // que saiu — uma conta morta e outra em dois lugares. Se a identidade

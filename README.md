@@ -27,7 +27,9 @@ claude            → straight through to the binary, in ~/.claude
 
 The swap happens **inside a live session**. Claude Code re-reads its keychain
 item on the next request, so the account changes under a running conversation —
-no restart, no `--resume`, no lost context.
+no restart, no `--resume`, no lost context. Between accounts of different
+organizations, Claude Code first asks whether the conversation should go on with
+the new one ([the swap](docs/ARCHITECTURE.md#the-swap)).
 
 ## The constraint that designs everything
 

@@ -25,8 +25,9 @@ Modelos, formato da amostra, leitor de uso, credencial, rotação e o store. Sem
   horas — vence quando a mais nova entre a última medição gravada e a última tentativa da
   agenda tem 5 h ou mais (ou nunca houve nenhuma).
 - `anthropic_adapter.rs` — `AnthropicAdapter`: lê o `.claude.json` (`identity`), grava a
-  identidade de forma **cirúrgica** (`write_identity` + `splice_identity`) e diz onde mora a
-  credencial (`<perfil>\.credentials.json`).
+  identidade de forma **cirúrgica** (`write_identity` + `splice_identity`), diz onde mora a
+  credencial (`<perfil>\.credentials.json`) e aprova as trocas entre contas da mesma
+  organização (`approve_moves`: `move_key`, `same_org_moves`, `splice_moves`).
 - `credential_store.rs` — ≙ `KeychainStore`: `CredentialBlob` (bytes OPACOS; `Debug` não mostra
   o conteúdo; `is_complete` = checagem estrutural "JSON completo com objeto `claudeAiOauth`", que
   pula os valores sem guardá-los), o trait `CredentialStore` e o `FileCredentialStore`
@@ -179,3 +180,13 @@ Modelos, formato da amostra, leitor de uso, credencial, rotação e o store. Sem
 - 25/10/2026: o `hand_over` pula a conta marcada sem login. A credencial da casa dela a sonda
   já viu morta, e sem amostra ela vinha primeiro na fila: passar o grupo para ela derrubava as
   sessões que a conta removida ainda atendia.
+- 12/12/2026: a troca aprova as trocas entre as contas do grupo da MESMA organização, nos dois
+  sentidos, antes de gravar credencial e identidade (`ProviderAdapter::approve_moves`, melhor
+  esforço). Desde o 2.1.331 a sessão viva cuja conta troca para e pergunta; o 2.1.346 deu ao
+  diálogo "Continue, and don't ask again", que grava
+  `approvedAccountMoves["login:<conta>:<org>>login:<conta>:<org>"] = true` no `.claude.json` do
+  perfil (formato lido no arquivo de verdade; o JS agora é bytecode, então o sentido inverso não
+  se pôde ler — por isso os dois). Todos os pares, não só sai→entra: o dono do transcript é quem
+  o começou. Entre organizações a pergunta fica, decisão do usuário. Só regrava se falta chave;
+  chave existente e formato desconhecido ficam como estão. Falta conferir numa sessão viva de
+  verdade que a aprovação gravada de fora é vista.
