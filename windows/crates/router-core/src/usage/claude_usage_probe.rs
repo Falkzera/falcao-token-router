@@ -263,7 +263,10 @@ impl ClaudeUsageProbe {
             // A data é opcional de propósito: perder uma porcentagem que leu
             // perfeitamente bem porque a redação da data mudou é a pior das duas
             // falhas.
-            let reset = caps.get(4).and_then(|m| Self::reset_date(m.as_str(), now));
+            let reset = caps
+                .get(4)
+                .and_then(|m| reset_segment(m.as_str()))
+                .and_then(|stamp| Self::reset_date(stamp, now));
 
             if caps.get(1).is_some() {
                 session = Some(fraction);
@@ -329,13 +332,26 @@ impl ClaudeUsageProbe {
     }
 }
 
+/// A linha `Current …` até o `used`; o resto (grupo 4) vai inteiro para
+/// `reset_segment`. A regex não descreve o que vem depois do `used` de
+/// propósito: o 2.1.346 (11/12/2026) enfiou `· 37m of 5h ·` / `· day 3 of 7 ·`
+/// antes do `resets`, e a regex antiga, que exigia o `resets` logo em seguida,
+/// deixou de casar a sessão e a semana — só a linha do modelo, sem o trecho,
+/// continuou passando.
 fn line_regex() -> &'static Regex {
     static RE: OnceLock<Regex> = OnceLock::new();
     RE.get_or_init(|| {
-        Regex::new(
-            r"(?m)^Current (?:(session)|week \(([^)]+)\)):\s*(\d+)%\s*used(?:\s*·\s*resets\s*(.+?))?\s*$",
-        )
-        .expect("regex da linha Current")
+        Regex::new(r"(?m)^Current (?:(session)|week \(([^)]+)\)):\s*(\d+)%\s*used(.*)$")
+            .expect("regex da linha Current")
+    })
+}
+
+/// O trecho `resets …` entre os separados por `·`, em qualquer posição — os
+/// outros (tempo decorrido hoje, sabe-se lá o que amanhã) são ignorados.
+fn reset_segment(rest: &str) -> Option<&str> {
+    rest.split('·').map(str::trim).find_map(|segment| {
+        let (word, stamp) = segment.split_once(char::is_whitespace)?;
+        word.eq_ignore_ascii_case("resets").then(|| stamp.trim())
     })
 }
 
