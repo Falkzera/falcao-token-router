@@ -257,17 +257,19 @@ mod tests {
     use std::time::Duration;
 
     /// O `fake-claude` do workspace (o `cargo test --workspace` o compila).
+    /// Busca subindo a partir do executável do teste, porque o cargo 1.100
+    /// (nov/2026) tirou os testes de `target\debug\deps\` e os pôs em
+    /// `target\debug\build\<pacote>\<hash>\out\` — "duas pastas acima" deixou
+    /// de ser `target\debug`. Subindo, os dois layouts acham o mesmo arquivo.
     fn fake_claude() -> ClaudeCommand {
         let exe = std::env::current_exe().unwrap();
         let program = exe
-            .parent()
-            .and_then(|deps| deps.parent())
-            .unwrap()
-            .join("fake-claude.exe");
-        assert!(
-            program.is_file(),
-            "fake-claude não foi compilado — rode `cargo test --workspace` (ou scripts\\test.ps1)"
-        );
+            .ancestors()
+            .map(|dir| dir.join("fake-claude.exe"))
+            .find(|path| path.is_file())
+            .expect(
+                "fake-claude não foi compilado — rode `cargo test --workspace` (ou scripts\\test.ps1)",
+            );
         ClaudeCommand {
             program,
             prefix_args: Vec::new(),
