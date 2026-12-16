@@ -6,6 +6,8 @@
 
 use std::io::Write;
 use std::process::{Command, Stdio};
+mod common;
+
 use std::time::{Duration, Instant};
 
 /// Escreve um `.claude.json` de perfil dedicado com a identidade dada.
@@ -178,10 +180,7 @@ fn an_unreadable_choice_is_the_full_line() {
 /// do usuário, feita a partir do MESMO JSON (e ele termina: recebeu o EOF).
 #[test]
 fn the_command_mode_prints_the_users_line_from_the_same_json() {
-    let command = command_for(
-        &assert_cmd::cargo::cargo_bin("fake-claude"),
-        "statusline-echo",
-    );
+    let command = command_for(&common::fake_claude(), "statusline-echo");
     let choice = serde_json::json!({"mode": "command", "command": command}).to_string();
     let (line, app) = statusline_with(Some(&choice));
     assert_eq!(line.trim(), "eco: Opus 5.5 encadeado=1");
@@ -195,10 +194,7 @@ fn a_users_line_without_a_final_newline_is_not_lost() {
     let profile = tempfile::tempdir().unwrap();
     let app = tempfile::tempdir().unwrap();
     write_identity(profile.path(), "conta1@exemplo.com");
-    let command = command_for(
-        &assert_cmd::cargo::cargo_bin("fake-claude"),
-        "statusline-echo",
-    );
+    let command = command_for(&common::fake_claude(), "statusline-echo");
     write_choice(
         app.path(),
         &serde_json::json!({"mode": "command", "command": command}).to_string(),
