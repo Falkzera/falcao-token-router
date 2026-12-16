@@ -15,6 +15,14 @@ All notable changes to this project are documented here. The format follows
   group that belong to the same organization, before each switch. Between
   organizations Claude Code still asks.
 
+### Fixed
+
+- **Measure accounts reads the 5-hour and weekly percentages again.** Claude
+  Code 2.1.346 added the elapsed time to those two lines of `/usage`
+  (`37m of 5h`, `day 3 of 7`), and the probe stopped reading them: a
+  measurement only brought the per-model window back. The probe now ignores
+  any extra piece on those lines.
+
 ## [1.1.1] — 2026-11-04
 
 ### Fixed

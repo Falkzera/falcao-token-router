@@ -140,6 +140,48 @@ fn reads_the_windows_output_with_comma_dates_and_crlf() {
     );
 }
 
+/// Claude Code 2.1.346 (11/12/2026): a sessão e a semana ganharam um trecho de
+/// tempo decorrido entre o `used` e o `resets` (`37m of 5h`, `day 3 of 7`); a
+/// linha por modelo não. O parser antigo exigia o `resets` logo depois do
+/// `used`, perdia as duas e só o Fable chegava à tela — "5h —  7d —" em toda
+/// conta medida. Captura real, anonimizada (números trocados, zona trocada).
+const WINDOWS_OUTPUT_2_1_346: &str = "You are currently using your subscription to power your Claude Code usage\r\n\r\nCurrent session: 7% used · 37m of 5h · resets Dec 11, 10:40pm (America/Sao_Paulo)\r\nCurrent week (all models): 63% used · day 3 of 7 · resets Dec 15, 9am (America/Sao_Paulo)\r\nCurrent week (Fable): 48% used · resets Dec 15, 9am (America/Sao_Paulo)\r\n";
+
+#[test]
+fn reads_the_session_and_week_with_the_elapsed_time_segment() {
+    let now = utc(2026, 12, 11, 22, 0);
+    let r = ClaudeUsageProbe::parse(WINDOWS_OUTPUT_2_1_346, now).unwrap();
+
+    assert_eq!(r.session, Some(0.07));
+    assert_eq!(r.session_resets_at, Some(utc(2026, 12, 12, 1, 40)));
+    assert_eq!(r.weekly_all, Some(0.63));
+    assert_eq!(r.weekly_all_resets_at, Some(utc(2026, 12, 15, 12, 0)));
+    assert_eq!(
+        r.models,
+        vec![ModelWindow::new(
+            "Fable",
+            0.48,
+            Some(utc(2026, 12, 15, 12, 0))
+        )]
+    );
+}
+
+/// O próximo trecho que aparecer — em qualquer posição, com ou sem `resets` —
+/// não pode custar a porcentagem de novo.
+#[test]
+fn an_unknown_segment_never_costs_the_percentage() {
+    let now = utc(2026, 12, 11, 22, 0);
+    let r = ClaudeUsageProbe::parse(
+        "Current session: 7% used · 37m of 5h\nCurrent week (all models): 63% used · resets Dec 15, 9am (America/Sao_Paulo) · day 3 of 7\n",
+        now,
+    )
+    .unwrap();
+    assert_eq!(r.session, Some(0.07));
+    assert_eq!(r.session_resets_at, None);
+    assert_eq!(r.weekly_all, Some(0.63));
+    assert_eq!(r.weekly_all_resets_at, Some(utc(2026, 12, 15, 12, 0)));
+}
+
 /// A zona sai ANTES de mexer em am/pm: `America/…` começa com "Am".
 #[test]
 fn the_zone_is_removed_before_reading_am_pm() {

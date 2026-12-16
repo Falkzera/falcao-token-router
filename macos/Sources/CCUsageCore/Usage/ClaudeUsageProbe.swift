@@ -224,9 +224,28 @@ public struct ClaudeUsageProbe: Sendable {
 
     /// As linhas que interessam. Tudo abaixo delas é prosa sobre o que puxou o
     /// consumo — aproximada por admissão própria, e nenhum limite.
+    ///
+    /// A regex vai só até o `used`; o resto (grupo 4) vai inteiro para
+    /// `resetSegment`. Não descrever o que vem depois é de propósito: o 2.1.346
+    /// (11/12/2026) enfiou `· 37m of 5h ·` / `· day 3 of 7 ·` antes do
+    /// `resets`, e a regex antiga, que exigia o `resets` logo em seguida,
+    /// deixou de casar a sessão e a semana — só a linha do modelo, sem o
+    /// trecho, continuou passando.
     private static let line = try! NSRegularExpression(
-        pattern: #"^Current (?:(session)|week \(([^)]+)\)):\s*(\d+)%\s*used(?:\s*·\s*resets\s*(.+?))?\s*$"#,
+        pattern: #"^Current (?:(session)|week \(([^)]+)\)):\s*(\d+)%\s*used(.*)$"#,
         options: [.anchorsMatchLines])
+
+    /// O trecho `resets …` entre os separados por `·`, em qualquer posição — os
+    /// outros (tempo decorrido hoje, sabe-se lá o que amanhã) são ignorados.
+    static func resetSegment(_ rest: String) -> String? {
+        for segment in rest.split(separator: "·") {
+            let trimmed = segment.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard let space = trimmed.firstIndex(where: \.isWhitespace) else { continue }
+            guard trimmed[..<space].lowercased() == "resets" else { continue }
+            return trimmed[space...].trimmingCharacters(in: .whitespaces)
+        }
+        return nil
+    }
 
     public static func parse(_ text: String, now: Date = Date()) throws -> Reading {
         let range = NSRange(text.startIndex..., in: text)
@@ -244,7 +263,7 @@ public struct ClaudeUsageProbe: Sendable {
             // A data é opcional de propósito: perder uma porcentagem que leu
             // perfeitamente bem porque a redação da data mudou é a pior das
             // duas falhas.
-            let reset = group(4).flatMap { resetDate(from: $0, now: now) }
+            let reset = group(4).flatMap(resetSegment).flatMap { resetDate(from: $0, now: now) }
 
             if group(1) != nil {
                 session = fraction; sessionReset = reset
