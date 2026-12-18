@@ -161,7 +161,9 @@ public final class AppSettings {
         // Migra em vez de descartar: quem tinha ligado não perde a escolha.
         self.alerts = stored?.alerts
             ?? ((stored?.alertsEnabled ?? false) ? .default : .off)
-        self.notch = stored?.notch ?? NotchPreferences()
+        // Payload salvo sem `notch` é de quem atualizou de uma versão sem a
+        // ilha: o ícone da barra dessa pessoa não pode sumir na atualização.
+        self.notch = stored?.notch ?? (stored == nil ? NotchPreferences() : .upgrading)
     }
 
     /// `true` quando a detecção discorda do que está selecionado — a UI avisa

@@ -68,11 +68,11 @@ struct NotchView<Leading: View, Usage: View>: View {
             // Cada lado encostado na sua ponta, com o mesmo respiro: centrado,
             // o conteúdo flutuava no meio da asa e os dois lados desalinhavam.
             .padding(.leading, NotchLayout.edge)
-            .frame(width: max(model.wing, NotchLayout.wing), alignment: .leading)
+            .frame(width: NotchLayout.clampedWing(model.wing), alignment: .leading)
             Spacer(minLength: model.geometry.width)
             right
                 .padding(.trailing, NotchLayout.edge)
-                .frame(width: max(model.wing, NotchLayout.wing), alignment: .trailing)
+                .frame(width: NotchLayout.clampedWing(model.wing), alignment: .trailing)
         }
     }
 

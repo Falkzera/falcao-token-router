@@ -20,7 +20,9 @@ enum MediaCommand: Int { case toggle = 2, next = 4, previous = 5 }
 /// desligada.
 struct MusicReader {
     private let script = Bundle.main.url(forResource: "now-playing", withExtension: "pl")
-    private let adapter = Bundle.main.url(forResource: "np", withExtension: "dylib")
+    /// Em `Contents/Frameworks`, e não em `Resources`: código em `Resources`
+    /// não é assinado pelo `codesign --deep`, e a notarização o recusaria.
+    private let adapter = Bundle.main.privateFrameworksURL?.appending(path: "np.dylib")
 
     func read(artwork: Bool) -> (NowPlaying?, Data?) {
         guard let out = run(env: artwork ? ["NP_ARTWORK": "1"] : [:]) else { return (nil, nil) }
@@ -31,7 +33,7 @@ struct MusicReader {
     func send(_ cmd: MediaCommand) { _ = run(env: ["NP_COMMAND": String(cmd.rawValue)]) }
 
     private func run(env: [String: String]) -> Data? {
-        guard let script, let adapter else { return nil }
+        guard let script, let adapter, FileManager.default.fileExists(atPath: adapter.path) else { return nil }
         let p = Process()
         p.executableURL = URL(fileURLWithPath: "/usr/bin/perl")
         p.arguments = [script.path, adapter.path]

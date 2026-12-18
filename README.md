@@ -167,6 +167,14 @@ Code wrote there), the status-line samples this app itself writes under
 `Application Support`, and `~/.claude/projects/**/*.jsonl` (read-only, for the
 token and cost meter).
 
+**The notch island (macOS)** also reads, locally and only for what you turn on:
+the session registry Claude Code writes in each profile, what macOS says is
+playing, your Calendar events (Calendar access), the Mail app's local index of
+unread inbox messages (Full Disk Access), and the system's own CPU, memory,
+disk, network and battery counters. iPhone alerts write reminders to a list of
+their own in Reminders (Reminders access), which iCloud syncs to your iPhone.
+Nothing of it leaves the Mac through the app.
+
 **The credential:** on macOS the `Claude Code-credentials` keychain items,
 through `/usr/bin/security` — the same binary Claude Code uses to write them,
 which is what keeps macOS from prompting on every read. On Windows the

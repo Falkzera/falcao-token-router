@@ -24,7 +24,7 @@ for the space.
 
 | Piece | macOS | Shared? |
 |---|---|---|
-| Closed: ring, % and short account name beside the notch | `MenuBarLabel`, reused | the data is |
+| Closed: ring and % beside the notch (no account name: the wings sit above the menu bar and stay narrow) | `IslandUsageLabel`, with `MenuBarLabel.headline` | the data is |
 | Open: tabs floating outside, on the left | `Notch/IslandTabs.swift` | no |
 | Usage tab | the menu bar panel, reused | the data is |
 | Sessions tab and "needs you" | `SessionRegistry` — the same registry as the sessions badge | yes, the registry |

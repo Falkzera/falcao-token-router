@@ -2,8 +2,8 @@ import Foundation
 
 /// O que a ilha (o painel em volta do notch) mostra e avisa.
 ///
-/// Os módulos que pedem permissão do sistema (Mail, Lembretes) nascem
-/// desligados: o app é assinado ad-hoc, o macOS identifica o binário pelo hash e
+/// Os módulos que pedem permissão do sistema (Calendário, Mail, Lembretes)
+/// nascem desligados, e o pedido só sai quando a pessoa liga o módulo: o app é assinado ad-hoc, o macOS identifica o binário pelo hash e
 /// esquece a permissão a cada versão nova. Pedir de fábrica seria pedir de novo
 /// a cada atualização para quem nem usa.
 public struct NotchPreferences: Codable, Equatable, Sendable {
@@ -13,7 +13,7 @@ public struct NotchPreferences: Codable, Equatable, Sendable {
     /// fábrica; quem prefere a barra liga de volta aqui.
     public var menuBarIcon = false
     public var music = true
-    public var agenda = true
+    public var agenda = false
     public var mail = false
     public var phone = false
     /// CPU, memória, disco, rede e bateria do Mac. Fora do assunto do app, por
@@ -26,6 +26,15 @@ public struct NotchPreferences: Codable, Equatable, Sendable {
     public var awayMinutes = 2
 
     public init() {}
+
+    /// As preferências de quem já usava o app antes da ilha (payload salvo, mas
+    /// sem `notch`): a ilha entra, e o ícone da barra, que era a porta dessa
+    /// pessoa, fica. Instalação nova começa só com a ilha.
+    public static let upgrading: NotchPreferences = {
+        var p = NotchPreferences()
+        p.menuBarIcon = true
+        return p
+    }()
 
     /// Campo ausente vale o padrão: um payload de uma versão anterior, com
     /// menos campos, não pode derrubar as outras preferências.

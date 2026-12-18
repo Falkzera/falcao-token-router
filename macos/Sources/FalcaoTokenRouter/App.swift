@@ -155,9 +155,13 @@ struct FalcaoTokenRouterApp: App {
 
     /// Mostra ou esconde a ilha conforme a preferência.
     @MainActor private static func applyNotch() {
-        guard settings.notch.enabled else { notch?.hide(); return }
+        guard settings.notch.enabled else {
+            notch?.hide()
+            island.stop()
+            return
+        }
+        island.start()
         if notch == nil {
-            island.start()
             notch = NotchController(
                 island: island,
                 leading: { IslandUsageLabel(snapshot: store.snapshot, router: router) },

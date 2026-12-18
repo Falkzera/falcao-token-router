@@ -24,8 +24,10 @@ struct NotchGeometry: Equatable {
 }
 
 enum NotchLayout {
-    /// A asa mínima ao lado do notch. Cresce com o conteúdo (o nome da conta).
+    /// A asa ao lado do notch: o filhote, o anel e a %. Tem teto porque a ilha
+    /// fica acima da barra de menus e cada ponto de asa esconde um pedaço dela.
     static let wing: CGFloat = 80
+    static let maxWing: CGFloat = 100
     /// O respiro entre o conteúdo das asas e a ponta da ilha.
     static let edge: CGFloat = 10
     /// A faixa que aparece embaixo do notch fechado (música, e-mail).
@@ -47,8 +49,10 @@ enum NotchLayout {
 
     /// As duas asas têm a mesma largura, a da maior: o notch fica no centro.
     static func collapsed(_ g: NotchGeometry, wing: CGFloat = wing) -> CGSize {
-        CGSize(width: g.width + 2 * max(wing, Self.wing), height: g.height)
+        CGSize(width: g.width + 2 * clampedWing(wing), height: g.height)
     }
+
+    static func clampedWing(_ w: CGFloat) -> CGFloat { min(max(w, wing), maxWing) }
 }
 
 /// Estado do notch que a view observa.
@@ -119,6 +123,7 @@ final class NotchController {
     func hide() {
         panel.orderOut(nil)
         model.expanded = false
+        panel.ignoresMouseEvents = true
     }
 
     private var screen: NSScreen {
@@ -136,9 +141,14 @@ final class NotchController {
     private func trackMouse() {
         guard panel.isVisible else { return }
         let f = screen.frame, s = model.shapeSize
-        // Aberta, a área inclui as abas que flutuam à esquerda: ir até elas não
-        // pode fechar a ilha.
         var hot = NSRect(x: f.midX - s.width / 2, y: f.maxY - s.height, width: s.width, height: s.height)
+        // Fechada, só o notch em si abre a ilha: as asas cobrem itens da barra,
+        // e parar o mouse num deles para clicar não pode abrir o painel. A
+        // faixa de aviso (música, e-mail) fica embaixo da barra e também abre.
+        if !model.expanded {
+            let g = model.geometry
+            hot = NSRect(x: f.midX - g.width / 2, y: f.maxY - s.height, width: g.width, height: s.height)
+        }
         // Aberta, a área inclui a coluna de abas que flutua à esquerda, na
         // altura DELA: com uma aba curta (e-mail vazio) a coluna passa da base
         // da ilha, e os últimos botões ficavam fora da área — ir até eles

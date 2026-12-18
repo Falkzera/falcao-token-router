@@ -66,11 +66,13 @@ cp -R "$ROOT"/Resources/*.lproj "$APP/Contents/Resources/"
 
 # A música da ilha: o adaptador do MediaRemote, carregado dentro do
 # /usr/bin/perl (ver NowPlaying/adapter.m). Universal como o app, porque o perl
-# do sistema roda na arquitetura nativa da máquina.
+# do sistema roda na arquitetura nativa da máquina. Vai em Frameworks, que o
+# `codesign --deep` assina; em Resources ficaria sem assinatura.
+mkdir -p "$APP/Contents/Frameworks"
 NP_ARCHS=(-arch "$(uname -m)")
 [ "${#ARCHS[@]}" -gt 0 ] && NP_ARCHS=(-arch arm64 -arch x86_64)
 clang -dynamiclib -fobjc-arc -framework Foundation -O2 "${NP_ARCHS[@]}" \
-    -mmacosx-version-min=26.0 -o "$APP/Contents/Resources/np.dylib" "$ROOT/NowPlaying/adapter.m"
+    -mmacosx-version-min=26.0 -o "$APP/Contents/Frameworks/np.dylib" "$ROOT/NowPlaying/adapter.m"
 cp "$ROOT/NowPlaying/now-playing.pl" "$APP/Contents/Resources/"
 
 cat > "$APP/Contents/Info.plist" <<PLIST

@@ -12,10 +12,12 @@ All notable changes to this project are documented here. The format follows
 
 - **The notch island replaces the menu bar icon.** A black panel around the
   notch (a pill at the top of the screen on displays without one) shows the
-  ring, the percentage and the active account beside the notch, and opens the
-  usage panel when the pointer rests on it. The menu bar icon is still there as
-  a setting, and comes back on its own when the island is off: the app never
-  runs without a way in. Settings → Notch island.
+  ring and the percentage beside the notch, and opens the usage panel when the
+  pointer rests on the notch itself. The wings stay narrow, since the island
+  sits above the menu bar items next to the notch. The menu bar icon is still
+  there as a setting, and comes back on its own when the island is off: the app
+  never runs without a way in. **Updating from 1.1 keeps the menu bar icon on**;
+  a new install starts with the island only. Settings → Notch island.
 - **Island tabs, floating beside it:** Usage (the same panel as before),
   Sessions, Music, Calendar and Mail.
   - *Sessions* read the registry Claude Code itself writes, the one the panel
@@ -23,10 +25,12 @@ All notable changes to this project are documented here. The format follows
     shows beside the notch.
   - *Music* is whatever macOS says is playing (Music, Spotify, a browser), with
     play/pause and skip. A new track peeks below the notch for a few seconds.
-  - *Calendar* shows the next 48 hours from the Calendar app, with a countdown
-    beside the notch before a meeting. Asks for Calendar access when turned on.
+  - *Calendar*, off by default, shows the next 48 hours from the Calendar app,
+    with a countdown beside the notch before a meeting. Asks for Calendar access
+    only when turned on.
   - *Mail* lists unread inbox messages from the Mail app's local index, and a
-    new one peeks below the notch. Off by default: it needs Full Disk Access.
+    new one peeks below the notch. Off by default: it needs Full Disk Access,
+    which the app never asks for on its own; turning it on shows the way there.
 - **Mac usage**, off by default: CPU, memory, disk, network and battery in a
   System tab, read from the system's own counters — for those who would rather
   have the island than a separate system monitor.

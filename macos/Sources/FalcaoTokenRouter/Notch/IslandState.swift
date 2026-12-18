@@ -59,6 +59,7 @@ final class IslandState {
     @ObservationIgnored private var lastActive: [UUID: UUID] = [:]
     @ObservationIgnored private var wasOver = false
     @ObservationIgnored private var lastSample: SystemSample?
+    @ObservationIgnored private var timers: [Timer] = []
 
     init(router: RouterConfigStore, settings: AppSettings) {
         self.router = router
@@ -81,7 +82,9 @@ final class IslandState {
 
     var currentTab: IslandTab { tabs.contains(tab) ? tab : .usage }
 
+    /// Idempotente: ligar a ilha de novo não empilha timers.
     func start() {
+        guard timers.isEmpty else { return }
         agendaGranted = agenda.granted
         phoneGranted = phone.granted
         if prefs.agenda && !agendaGranted { requestAgenda() }
@@ -89,17 +92,29 @@ final class IslandState {
         // ponytail: consulta de arquivos pequenos a cada 2s; FSEvents se pesar.
         // Duas leituras por segundo seriam demais, e "precisa de você" não pode
         // esperar o laço de 3 minutos da rotação.
-        Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { _ in
-            MainActor.assumeIsolated { self.tick() }
-        }
-        Timer.scheduledTimer(withTimeInterval: 20, repeats: true) { _ in
-            MainActor.assumeIsolated { self.refreshMail() }
-        }
-        Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { _ in
-            MainActor.assumeIsolated { self.refreshAgenda() }
-        }
+        timers = [
+            Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { _ in
+                MainActor.assumeIsolated { self.tick() }
+            },
+            Timer.scheduledTimer(withTimeInterval: 20, repeats: true) { _ in
+                MainActor.assumeIsolated { self.refreshMail() }
+            },
+            Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { _ in
+                MainActor.assumeIsolated { self.refreshAgenda() }
+            },
+        ]
         refreshMail()
         refreshAgenda()
+    }
+
+    /// Ilha desligada não lê nada: sem isto o `perl` da música seguia rodando a
+    /// cada 2 s até reiniciar o app (revisão do PR, 12/2026).
+    func stop() {
+        timers.forEach { $0.invalidate() }
+        timers = []
+        music = nil
+        lastStatus = nil
+        lastSample = nil
     }
 
     private func tick() {

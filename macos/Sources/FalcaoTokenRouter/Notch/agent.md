@@ -21,7 +21,7 @@ conta ativa ao lado do notch; com o mouse em cima, abre o painel de uso.
   do Mail) e `PhoneAlerts` (lembrete com alarme no iCloud).
 - `SystemReader.swift` — contadores do Mac para a aba Sistema: CPU e rede (`SystemSample`, a conta fica em `SystemStats` no core), memória como o Monitor de Atividade, disco e bateria.
 - `FalconChick.swift` — o mascote, desenhado em vetor, e `IslandEvent`.
-- `IslandUsageLabel.swift` — o anel, a % e o nome inteiro da conta ao lado do notch. A cor fica só no anel.
+- `IslandUsageLabel.swift` — o anel e a % ao lado do notch (sem o nome da conta, que fica no painel e no tooltip). A cor fica só no anel.
 
 ## Padrões
 - A ilha é sempre preta, então o conteúdo dela se desenha em `.dark`.
@@ -44,5 +44,7 @@ conta ativa ao lado do notch; com o mouse em cima, abre o painel de uso.
   a coluna de abas, senão ir até elas fecharia a ilha.
 - 2026-12-18: nenhuma rede. A capa vem só do player; players de navegador não mandam
   capa, e aí aparece uma nota no lugar.
-- 2026-12-18: ao lado do notch, o nome INTEIRO da conta e a cor só no anel (pedido do usuário). As asas crescem com o conteúdo e ficam iguais, para o notch continuar no centro.
+- 2026-12-18: as asas têm teto (`NotchLayout.maxWing`) e não mostram o nome da conta: a ilha fica ACIMA dos itens da barra de menus, e o nome inteiro escondia ícones e menus numa barra cheia (revisão do PR #50). Fechada, só o notch em si abre a ilha: parar o mouse num item coberto pela asa não pode abrir o painel.
 - 2026-12-18: a área de hover da ilha aberta inclui a coluna de abas na altura DELA (`NotchLayout.railHeight`). Com uma aba curta, a coluna passava da base da ilha e os últimos botões fechavam a ilha antes do clique.
+- 2026-12-18: o `np.dylib` vai em `Contents/Frameworks`, que o `codesign --deep` assina; em `Resources` ficaria sem assinatura e a notarização recusaria.
+- 2026-12-18: desligar a ilha para os timers do `IslandState` (`stop()`), inclusive o `perl` da música; religar não empilha timers.
