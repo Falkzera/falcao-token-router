@@ -6,6 +6,7 @@ As preferências do usuário e a detecção do plano. Fica no core, e não na UI
 ## Arquivos
 - `AppSettings.swift` — `Plan` (assinatura e preço, que é dado de negócio) e o objeto observável persistido em `UserDefaults`. Também a **migração do domínio antigo**, ver abaixo.
 - `PlanDetector.swift` — lê o plano do `oauthAccount` do `~/.claude.json` (`userRateLimitTier`, com o de organização como reserva). **Não toca o chaveiro.**
+- `NotchPreferences.swift` — o que a ilha mostra (ligada, ícone da barra, música, agenda, e-mail, iPhone). Campo ausente decodifica no padrão; e-mail e iPhone nascem desligados porque a assinatura ad-hoc faz o macOS esquecer a permissão a cada versão.
 
 ## Padrões
 - Escolha explícita do usuário vence a detecção, que vence o padrão de fábrica. Divergência entre o detectado e o escolhido é **informação**, e a UI avisa em vez de trocar por baixo dele.

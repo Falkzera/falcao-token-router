@@ -24,7 +24,7 @@ struct NotchView<Leading: View, Usage: View>: View {
                     .fixedSize()
                     .onGeometryChange(for: CGSize.self) { $0.size } action: { s in
                         model.expandedSize = CGSize(
-                            width: max(s.width, NotchLayout.collapsed(model.geometry).width),
+                            width: max(s.width, NotchLayout.collapsed(model.geometry, wing: model.wing).width),
                             height: min(s.height, NotchLayout.panel.height))
                     }
                     .transition(.opacity)
@@ -63,9 +63,11 @@ struct NotchView<Leading: View, Usage: View>: View {
                 chick(model.geometry.height - 4)
                 leading()
             }
-            .frame(width: NotchLayout.wing)
+            .fixedSize()
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { model.wing = $0 + 20 }
+            .frame(width: max(model.wing, NotchLayout.wing))
             Spacer(minLength: model.geometry.width)
-            right.frame(width: NotchLayout.wing)
+            right.frame(width: max(model.wing, NotchLayout.wing))
         }
     }
 
@@ -118,20 +120,29 @@ struct NotchView<Leading: View, Usage: View>: View {
 
     /// A faixa do notch continua em cima (o filhote e o uso), e a aba aberta
     /// embaixo. As abas ficam fora, no `IslandRail`.
+    private var contentWidth: CGFloat {
+        max(NotchLayout.collapsed(model.geometry, wing: model.wing).width - 28, 330)
+    }
+
     private var expanded: some View {
         VStack(alignment: .leading, spacing: 8) {
             // Na largura do notch fechado e centrada: o filhote fica exatamente
             // onde estava, a ilha cresce embaixo dele.
             wings
-                .frame(width: NotchLayout.collapsed(model.geometry).width, height: model.geometry.height)
+                .frame(width: NotchLayout.collapsed(model.geometry, wing: model.wing).width, height: model.geometry.height)
                 .frame(maxWidth: .infinity)
-            switch island.currentTab {
-            case .usage: usage()
-            case .sessions: IslandSessionsTab(state: island).frame(width: 330)
-            case .music: IslandMusicTab(state: island)
-            case .agenda: IslandAgendaTab(state: island).frame(width: 330)
-            case .mail: IslandMailTab(state: island)
+            Group {
+                switch island.currentTab {
+                case .usage: usage()
+                case .sessions: IslandSessionsTab(state: island)
+                case .music: IslandMusicTab(state: island)
+                case .agenda: IslandAgendaTab(state: island)
+                case .mail: IslandMailTab(state: island)
+                }
             }
+            // A aba ocupa a largura toda da ilha, que é a do notch com as asas;
+            // nunca menos que os 330 do painel.
+            .frame(width: contentWidth)
         }
     }
 }

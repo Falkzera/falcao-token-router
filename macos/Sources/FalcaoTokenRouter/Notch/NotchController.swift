@@ -24,8 +24,8 @@ struct NotchGeometry: Equatable {
 }
 
 enum NotchLayout {
-    /// Cada asa ao lado do notch: o filhote, o anel, a % e o nome curto da conta.
-    static let wing: CGFloat = 116
+    /// A asa mínima ao lado do notch. Cresce com o conteúdo (o nome da conta).
+    static let wing: CGFloat = 80
     /// A faixa que aparece embaixo do notch fechado (música, e-mail).
     static let peekHeight: CGFloat = 58
     /// A coluna de abas que flutua à esquerda da ilha aberta: botão e vão.
@@ -33,8 +33,9 @@ enum NotchLayout {
     /// A janela tem o tamanho máximo; o desenho preto ocupa só o que o conteúdo pede.
     static let panel = CGSize(width: 680, height: 640)
 
-    static func collapsed(_ g: NotchGeometry) -> CGSize {
-        CGSize(width: g.width + 2 * wing, height: g.height)
+    /// As duas asas têm a mesma largura, a da maior: o notch fica no centro.
+    static func collapsed(_ g: NotchGeometry, wing: CGFloat = wing) -> CGSize {
+        CGSize(width: g.width + 2 * max(wing, Self.wing), height: g.height)
     }
 }
 
@@ -44,6 +45,8 @@ final class NotchModel {
     let island: IslandState
     var geometry = NotchGeometry(width: 180, height: 32)
     var expanded = false
+    /// Medida pela view: a asa mais larga (o filhote e o nome da conta à esquerda).
+    var wing = NotchLayout.wing
     /// Medido pela view: o painel tem a altura do conteúdo, até o teto da janela.
     var expandedSize = CGSize(width: 360, height: 300)
 
@@ -51,7 +54,7 @@ final class NotchModel {
 
     var shapeSize: CGSize {
         if expanded { return expandedSize }
-        let closed = NotchLayout.collapsed(geometry)
+        let closed = NotchLayout.collapsed(geometry, wing: wing)
         guard island.peek != nil else { return closed }
         return CGSize(width: max(closed.width, 380), height: closed.height + NotchLayout.peekHeight)
     }

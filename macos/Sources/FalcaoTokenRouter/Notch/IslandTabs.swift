@@ -9,7 +9,7 @@ struct IslandRail: View {
     let state: IslandState
 
     var body: some View {
-        VStack(spacing: 8) {
+        VStack(spacing: 10) {
             ForEach(state.tabs) { tab in
                 let on = state.currentTab == tab
                 Button { state.tab = tab } label: {
@@ -20,6 +20,7 @@ struct IslandRail: View {
                         // Preto como a ilha, para ler como um pedaço solto dela.
                         .background(.black, in: .circle)
                         .overlay(Circle().strokeBorder(on ? UsageColor.calm.opacity(0.7) : .white.opacity(0.12)))
+                        .shadow(color: .black.opacity(0.35), radius: 6, y: 2)
                         .overlay(alignment: .topTrailing) {
                             if badge(tab) {
                                 Circle().fill(UsageColor.warning).frame(width: 8, height: 8).offset(x: -1, y: 1)
@@ -154,7 +155,6 @@ struct IslandMusicTab: View {
                         .frame(maxWidth: .infinity)
                     }
                 }
-                .frame(width: 330)
             } else {
                 IslandHint("notch.music.empty")
             }
@@ -197,7 +197,8 @@ struct IslandEqualizer: View {
             let t = Int(ctx.date.timeIntervalSinceReferenceDate / 0.2)
             HStack(alignment: .bottom, spacing: 2) {
                 ForEach(0..<3) { i in
-                    Capsule().fill(UsageColor.calm)
+                    // Neutro: no notch fechado a cor fica para o anel e os avisos.
+                    Capsule().fill(.white.opacity(0.75))
                         .frame(width: 2.5, height: CGFloat([4, 9, 6, 11, 5, 8][(t + i * 2) % 6]))
                 }
             }
@@ -294,6 +295,5 @@ struct IslandMailTab: View {
                     .font(.caption2).foregroundStyle(.secondary)
             }
         }
-        .frame(width: 330)
     }
 }

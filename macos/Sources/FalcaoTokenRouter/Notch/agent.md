@@ -9,8 +9,18 @@ conta ativa ao lado do notch; com o mouse em cima, abre o painel de uso.
 - `NotchController.swift` — `NotchGeometry` (tamanho do notch da tela), `NotchLayout`,
   o store `NotchModel` e o `NotchController`: o `NSPanel` sem borda acima da barra de
   menus, o posicionamento por tela e o hover (consulta 10x/s da posição do mouse).
-- `NotchView.swift` — o desenho: asas fechadas ou painel aberto, com a altura medida
-  do conteúdo.
+- `NotchView.swift` — o desenho: as asas ao lado do notch (filhote + uso à esquerda;
+  sessão esperando, reunião ou música à direita), a faixa de aviso embaixo (música
+  nova, e-mail novo) e a ilha aberta, com a altura medida do conteúdo.
+- `IslandTabs.swift` — `IslandRail` (as abas: círculos pretos soltos, por fora da
+  ilha, à esquerda) e as abas Sessões, Música, Agenda e E-mail.
+- `IslandState.swift` — o store da ilha: sessões (do `SessionRegistry`, a cada 2s),
+  música, agenda, e-mail, o humor do filhote, os eventos e os avisos no iPhone.
+- `IslandSources.swift` — as fontes fora do Falcão: `MusicReader` (MediaRemote via
+  `/usr/bin/perl` + `np.dylib`), `Agenda` (EventKit), `MailReader` (o índice SQLite
+  do Mail) e `PhoneAlerts` (lembrete com alarme no iCloud).
+- `FalconChick.swift` — o mascote, desenhado em vetor, e `IslandEvent`.
+- `IslandUsageLabel.swift` — o anel, a % e o nome inteiro da conta ao lado do notch. A cor fica só no anel.
 
 ## Padrões
 - A ilha é sempre preta, então o conteúdo dela se desenha em `.dark`.
@@ -23,3 +33,14 @@ conta ativa ao lado do notch; com o mouse em cima, abre o painel de uso.
   o app nunca fica sem porta de entrada. O Windows não tem notch nem barra no topo;
   lá a bandeja continua sendo a porta e a ilha vira uma janela no topo da tela
   (ver `docs/ISLAND.md`).
+- 2026-12-18: sessões vêm do registro que o próprio Claude Code escreve, não de
+  hooks. O registro já diz `busy`/`idle`/`waiting` em tempo real, e o painel já o lia
+  para o selo de sessões; hooks exigiriam mexer no `settings.json` do usuário.
+- 2026-12-18: e-mail do Gmail no app Mail mora na pasta "Todos os e-mails"; a caixa
+  de entrada é uma etiqueta (`labels`). Filtrar só por pasta INBOX não acha nada.
+- 2026-12-18: as abas flutuam POR FORA da ilha e o filhote fica na faixa do notch ao
+  abrir (pedido do usuário, no estilo de outros apps de notch). A área de hover inclui
+  a coluna de abas, senão ir até elas fecharia a ilha.
+- 2026-12-18: nenhuma rede. A capa vem só do player; players de navegador não mandam
+  capa, e aí aparece uma nota no lugar.
+- 2026-12-18: ao lado do notch, o nome INTEIRO da conta e a cor só no anel (pedido do usuário). As asas crescem com o conteúdo e ficam iguais, para o notch continuar no centro.

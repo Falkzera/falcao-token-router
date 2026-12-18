@@ -160,7 +160,7 @@ struct FalcaoTokenRouterApp: App {
             island.start()
             notch = NotchController(
                 island: island,
-                leading: { MenuBarLabel(snapshot: store.snapshot, router: router) },
+                leading: { IslandUsageLabel(snapshot: store.snapshot, router: router) },
                 usage: { usagePanel },
                 onExpand: {
                     store.panelDidOpen()

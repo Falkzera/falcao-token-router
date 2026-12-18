@@ -6,6 +6,39 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.2.0] — 2026-12-18
+
+### Added
+
+- **The notch island replaces the menu bar icon.** A black panel around the
+  notch (a pill at the top of the screen on displays without one) shows the
+  ring, the percentage and the active account beside the notch, and opens the
+  usage panel when the pointer rests on it. The menu bar icon is still there as
+  a setting, and comes back on its own when the island is off: the app never
+  runs without a way in. Settings → Notch island.
+- **Island tabs, floating beside it:** Usage (the same panel as before),
+  Sessions, Music, Calendar and Mail.
+  - *Sessions* read the registry Claude Code itself writes, the one the panel
+    already used for the sessions badge — no hooks. A session waiting for you
+    shows beside the notch.
+  - *Music* is whatever macOS says is playing (Music, Spotify, a browser), with
+    play/pause and skip. A new track peeks below the notch for a few seconds.
+  - *Calendar* shows the next 48 hours from the Calendar app, with a countdown
+    beside the notch before a meeting. Asks for Calendar access when turned on.
+  - *Mail* lists unread inbox messages from the Mail app's local index, and a
+    new one peeks below the notch. Off by default: it needs Full Disk Access.
+- **iPhone alerts**, off by default: when a session needs you or finishes, or an
+  account crosses its threshold, and the Mac has been idle for a while, an
+  iCloud reminder rings on the iPhone signed in to the same account.
+- **A falcon chick** lives in the island: asleep when nothing happens, at a
+  laptop while Claude works, waving when a session needs you, with headphones,
+  an envelope, an alarm clock and the logo ring for track, mail, meeting and
+  account switches.
+
+None of it makes a network request, and the on-disk format shared with Windows
+is unchanged. The Windows port keeps its tray; `docs/ISLAND.md` describes the
+island there.
+
 ### Changed
 
 - **Switching accounts within one organization no longer stops the session to
