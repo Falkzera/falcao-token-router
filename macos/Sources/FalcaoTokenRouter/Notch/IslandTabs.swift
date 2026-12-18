@@ -2,7 +2,7 @@ import AppKit
 import SwiftUI
 import CCUsageCore
 
-/// As abas da ilha: botões redondos flutuando na lateral, um embaixo do outro.
+/// As abas da ilha: círculos pretos soltos, flutuando por fora, à esquerda dela.
 /// Só o ícone; o nome aparece ao parar o mouse. A marca amarela aponta onde há
 /// algo esperando (sessão parada, e-mail não lido).
 struct IslandRail: View {
@@ -16,8 +16,10 @@ struct IslandRail: View {
                     Image(systemName: tab.icon)
                         .font(.system(size: 14, weight: on ? .semibold : .regular))
                         .foregroundStyle(on ? UsageColor.calm : .secondary)
-                        .frame(width: 36, height: 36)
-                        .glassEffect(on ? .regular.tint(UsageColor.calm.opacity(0.25)) : .regular, in: .circle)
+                        .frame(width: 38, height: 38)
+                        // Preto como a ilha, para ler como um pedaço solto dela.
+                        .background(.black, in: .circle)
+                        .overlay(Circle().strokeBorder(on ? UsageColor.calm.opacity(0.7) : .white.opacity(0.12)))
                         .overlay(alignment: .topTrailing) {
                             if badge(tab) {
                                 Circle().fill(UsageColor.warning).frame(width: 8, height: 8).offset(x: -1, y: 1)

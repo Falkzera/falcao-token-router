@@ -28,8 +28,10 @@ enum NotchLayout {
     static let wing: CGFloat = 116
     /// A faixa que aparece embaixo do notch fechado (música, e-mail).
     static let peekHeight: CGFloat = 58
+    /// A coluna de abas que flutua à esquerda da ilha aberta: botão e vão.
+    static let rail: CGFloat = 50
     /// A janela tem o tamanho máximo; o desenho preto ocupa só o que o conteúdo pede.
-    static let panel = CGSize(width: 560, height: 640)
+    static let panel = CGSize(width: 680, height: 640)
 
     static func collapsed(_ g: NotchGeometry) -> CGSize {
         CGSize(width: g.width + 2 * wing, height: g.height)
@@ -119,7 +121,10 @@ final class NotchController {
     private func trackMouse() {
         guard panel.isVisible else { return }
         let f = screen.frame, s = model.shapeSize
-        let hot = NSRect(x: f.midX - s.width / 2, y: f.maxY - s.height, width: s.width, height: s.height)
+        // Aberta, a área inclui as abas que flutuam à esquerda: ir até elas não
+        // pode fechar a ilha.
+        let rail = model.expanded ? NotchLayout.rail : 0
+        let hot = NSRect(x: f.midX - s.width / 2 - rail, y: f.maxY - s.height, width: s.width + rail, height: s.height)
             .insetBy(dx: -4, dy: -4)
         let inside = hot.contains(NSEvent.mouseLocation)
         hoverTicks = inside ? hoverTicks + 1 : 0

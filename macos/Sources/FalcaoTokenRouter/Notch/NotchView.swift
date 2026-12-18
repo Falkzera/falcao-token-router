@@ -20,7 +20,6 @@ struct NotchView<Leading: View, Usage: View>: View {
                 .fill(.black)
             if model.expanded {
                 expanded
-                    .padding(.top, model.geometry.height + 6)
                     .padding([.horizontal, .bottom], 14)
                     .fixedSize()
                     .onGeometryChange(for: CGSize.self) { $0.size } action: { s in
@@ -37,6 +36,14 @@ struct NotchView<Leading: View, Usage: View>: View {
             }
         }
         .frame(width: size.width, height: size.height)
+        // As abas flutuam POR FORA da ilha, soltas à esquerda dela.
+        .overlay(alignment: .topLeading) {
+            if model.expanded {
+                IslandRail(state: island)
+                    .offset(x: -NotchLayout.rail, y: model.geometry.height + 8)
+                    .transition(.move(edge: .trailing).combined(with: .opacity))
+            }
+        }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         // O painel do Falcão segue a aparência do sistema; a ilha é sempre
         // preta, então o conteúdo dela se desenha no modo escuro.
@@ -109,14 +116,15 @@ struct NotchView<Leading: View, Usage: View>: View {
         .frame(height: NotchLayout.peekHeight)
     }
 
-    /// O filhote no topo da lateral, as abas flutuando embaixo dele, e a aba
-    /// aberta ao lado.
+    /// A faixa do notch continua em cima (o filhote e o uso), e a aba aberta
+    /// embaixo. As abas ficam fora, no `IslandRail`.
     private var expanded: some View {
-        HStack(alignment: .top, spacing: 12) {
-            VStack(spacing: 10) {
-                chick(40)
-                IslandRail(state: island)
-            }
+        VStack(alignment: .leading, spacing: 8) {
+            // Na largura do notch fechado e centrada: o filhote fica exatamente
+            // onde estava, a ilha cresce embaixo dele.
+            wings
+                .frame(width: NotchLayout.collapsed(model.geometry).width, height: model.geometry.height)
+                .frame(maxWidth: .infinity)
             switch island.currentTab {
             case .usage: usage()
             case .sessions: IslandSessionsTab(state: island).frame(width: 330)
