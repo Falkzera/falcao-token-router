@@ -48,3 +48,4 @@ conta ativa ao lado do notch; com o mouse em cima, abre o painel de uso.
 - 2026-12-18: a área de hover da ilha aberta inclui a coluna de abas na altura DELA (`NotchLayout.railHeight`). Com uma aba curta, a coluna passava da base da ilha e os últimos botões fechavam a ilha antes do clique.
 - 2026-12-18: o `np.dylib` vai em `Contents/Frameworks`, que o `codesign --deep` assina; em `Resources` ficaria sem assinatura e a notarização recusaria.
 - 2026-12-18: desligar a ilha para os timers do `IslandState` (`stop()`), inclusive o `perl` da música; religar não empilha timers.
+- 2026-12-18: cada asa tem a largura do que mostra (`NotchLayout.wing(content:)`), e a asa sem nada some: a direita só existe com sessão esperando, reunião ou música. Com larguras diferentes, o desenho fechado se desloca (`shapeOffset`) para o recorte da faixa cair sobre o notch de verdade; aberto ou com a faixa de aviso, volta a ficar centrado.

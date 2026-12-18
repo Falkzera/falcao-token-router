@@ -24,9 +24,8 @@ struct NotchGeometry: Equatable {
 }
 
 enum NotchLayout {
-    /// A asa ao lado do notch: o filhote, o anel e a %. Tem teto porque a ilha
-    /// fica acima da barra de menus e cada ponto de asa esconde um pedaço dela.
-    static let wing: CGFloat = 80
+    /// Teto de cada asa: a ilha fica acima da barra de menus, e cada ponto de
+    /// asa esconde um pedaço dela.
     static let maxWing: CGFloat = 100
     /// O respiro entre o conteúdo das asas e a ponta da ilha.
     static let edge: CGFloat = 10
@@ -47,12 +46,12 @@ enum NotchLayout {
     /// A janela tem o tamanho máximo; o desenho preto ocupa só o que o conteúdo pede.
     static let panel = CGSize(width: 680, height: 640)
 
-    /// As duas asas têm a mesma largura, a da maior: o notch fica no centro.
-    static func collapsed(_ g: NotchGeometry, wing: CGFloat = wing) -> CGSize {
-        CGSize(width: g.width + 2 * clampedWing(wing), height: g.height)
+    /// A largura de uma asa: o conteúdo dela com o respiro até a ponta, e nada
+    /// quando ela não tem o que mostrar. Cada lado tem a sua: o lado vazio não
+    /// cresce só para espelhar o outro.
+    static func wing(content: CGFloat) -> CGFloat {
+        content > 0 ? min(content + edge + 6, maxWing) : 0
     }
-
-    static func clampedWing(_ w: CGFloat) -> CGFloat { min(max(w, wing), maxWing) }
 }
 
 /// Estado do notch que a view observa.
@@ -61,18 +60,39 @@ final class NotchModel {
     let island: IslandState
     var geometry = NotchGeometry(width: 180, height: 32)
     var expanded = false
-    /// Medida pela view: a asa mais larga (o filhote e o nome da conta à esquerda).
-    var wing = NotchLayout.wing
+    /// Medidas pela view: a largura do conteúdo de cada asa.
+    var leftContent: CGFloat = 0
+    var rightContent: CGFloat = 0
     /// Medido pela view: o painel tem a altura do conteúdo, até o teto da janela.
     var expandedSize = CGSize(width: 360, height: 300)
 
     init(island: IslandState) { self.island = island }
 
+    /// À direita só há asa com algo a mostrar: sessão esperando, reunião
+    /// chegando, música tocando (fora do aviso, que já a mostra embaixo).
+    var rightVisible: Bool {
+        !island.waiting.isEmpty || island.meetingSoon != nil || (island.musicPlaying && island.peek != .music)
+    }
+
+    var left: CGFloat { NotchLayout.wing(content: leftContent) }
+    var right: CGFloat { rightVisible ? NotchLayout.wing(content: rightContent) : 0 }
+
+    /// A faixa do notch fechado: asa esquerda, o recorte, asa direita.
+    var wingsWidth: CGFloat { geometry.width + left + right }
+    /// Quanto o centro da faixa sai do centro da tela, para o recorte da faixa
+    /// cair sobre o notch de verdade quando as asas têm larguras diferentes.
+    var wingsOffset: CGFloat { (right - left) / 2 }
+    /// A largura que cabe as duas asas com o desenho centrado (ilha aberta e aviso).
+    var symmetricWidth: CGFloat { geometry.width + 2 * max(left, right) }
+
+    /// Só fechada e sem aviso o desenho acompanha as asas; aberto, ou com a
+    /// faixa de aviso, ele fica centrado na tela.
+    var shapeOffset: CGFloat { expanded || island.peek != nil ? 0 : wingsOffset }
+
     var shapeSize: CGSize {
         if expanded { return expandedSize }
-        let closed = NotchLayout.collapsed(geometry, wing: wing)
-        guard island.peek != nil else { return closed }
-        return CGSize(width: max(closed.width, 380), height: closed.height + NotchLayout.peekHeight)
+        guard island.peek != nil else { return CGSize(width: wingsWidth, height: geometry.height) }
+        return CGSize(width: max(symmetricWidth, 380), height: geometry.height + NotchLayout.peekHeight)
     }
 }
 

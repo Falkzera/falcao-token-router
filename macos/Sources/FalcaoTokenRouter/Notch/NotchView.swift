@@ -24,13 +24,15 @@ struct NotchView<Leading: View, Usage: View>: View {
                     .fixedSize()
                     .onGeometryChange(for: CGSize.self) { $0.size } action: { s in
                         model.expandedSize = CGSize(
-                            width: max(s.width, NotchLayout.collapsed(model.geometry, wing: model.wing).width),
+                            width: max(s.width, model.symmetricWidth),
                             height: min(s.height, NotchLayout.panel.height))
                     }
                     .transition(.opacity)
             } else {
                 VStack(spacing: 0) {
-                    wings.frame(height: model.geometry.height)
+                    // A faixa fica no lugar do notch mesmo quando o desenho
+                    // está centrado e mais largo (com o aviso embaixo).
+                    wings.offset(x: model.wingsOffset - model.shapeOffset)
                     if let peek = island.peek { peekRow(peek).transition(.opacity) }
                 }
             }
@@ -44,12 +46,15 @@ struct NotchView<Leading: View, Usage: View>: View {
                     .transition(.move(edge: .trailing).combined(with: .opacity))
             }
         }
+        .offset(x: model.shapeOffset)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         // O painel do Falcão segue a aparência do sistema; a ilha é sempre
         // preta, então o conteúdo dela se desenha no modo escuro.
         .environment(\.colorScheme, .dark)
         .animation(.spring(duration: 0.28), value: model.expanded)
         .animation(.spring(duration: 0.35), value: island.peek)
+        .animation(.spring(duration: 0.3), value: model.left)
+        .animation(.spring(duration: 0.3), value: model.right)
     }
 
     private func chick(_ size: CGFloat) -> some View {
@@ -64,16 +69,19 @@ struct NotchView<Leading: View, Usage: View>: View {
                 leading()
             }
             .fixedSize()
-            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { model.wing = $0 + 20 }
-            // Cada lado encostado na sua ponta, com o mesmo respiro: centrado,
-            // o conteúdo flutuava no meio da asa e os dois lados desalinhavam.
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { model.leftContent = $0 }
+            // Cada lado encostado na sua ponta, com o mesmo respiro.
             .padding(.leading, NotchLayout.edge)
-            .frame(width: NotchLayout.clampedWing(model.wing), alignment: .leading)
-            Spacer(minLength: model.geometry.width)
+            .frame(width: model.left, alignment: .leading)
+            Color.clear.frame(width: model.geometry.width)
             right
+                .fixedSize()
+                .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { model.rightContent = $0 }
                 .padding(.trailing, NotchLayout.edge)
-                .frame(width: NotchLayout.clampedWing(model.wing), alignment: .trailing)
+                .frame(width: model.right, alignment: .trailing)
+                .clipped()
         }
+        .frame(width: model.wingsWidth, height: model.geometry.height)
     }
 
     /// À direita do notch, pela ordem de urgência: sessões esperando você, a
@@ -126,7 +134,7 @@ struct NotchView<Leading: View, Usage: View>: View {
     /// A faixa do notch continua em cima (o filhote e o uso), e a aba aberta
     /// embaixo. As abas ficam fora, no `IslandRail`.
     private var contentWidth: CGFloat {
-        max(NotchLayout.collapsed(model.geometry, wing: model.wing).width - 28, 330)
+        max(model.symmetricWidth - 28, 330)
     }
 
     private var expanded: some View {
@@ -136,7 +144,7 @@ struct NotchView<Leading: View, Usage: View>: View {
             // lados). Se ocupasse a largura toda, a ilha ficaria 28 pontos mais
             // larga que a aba, e a aba encostaria à esquerda.
             wings
-                .frame(width: NotchLayout.collapsed(model.geometry, wing: model.wing).width, height: model.geometry.height)
+                .offset(x: model.wingsOffset)
                 .frame(width: contentWidth)
             Group {
                 switch island.currentTab {

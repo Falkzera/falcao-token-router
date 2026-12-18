@@ -13,8 +13,9 @@ All notable changes to this project are documented here. The format follows
 - **The notch island replaces the menu bar icon.** A black panel around the
   notch (a pill at the top of the screen on displays without one) shows the
   ring and the percentage beside the notch, and opens the usage panel when the
-  pointer rests on the notch itself. The wings stay narrow, since the island
-  sits above the menu bar items next to the notch. The menu bar icon is still
+  pointer rests on the notch itself. Each side is only as wide as what it
+  shows, and a side with nothing to show doesn't grow, since the island sits
+  above the menu bar items next to the notch. The menu bar icon is still
   there as a setting, and comes back on its own when the island is off: the app
   never runs without a way in. **Updating from 1.1 keeps the menu bar icon on**;
   a new install starts with the island only. Settings → Notch island.
