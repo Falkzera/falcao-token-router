@@ -14,7 +14,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 # Os prefixos são o contrato: chave de usuário começa por um destes. Restringir
 # assim evita confundir com identificador de SF Symbol ou URL de esquema.
-PREFIXES='panel|settings|alerts|format|groups|home'
+PREFIXES='panel|settings|alerts|format|groups|home|notch'
 FAILED=0
 
 USED="$(grep -rhoE "\"($PREFIXES)\.[a-zA-Z.]+\"" "$ROOT/Sources" \

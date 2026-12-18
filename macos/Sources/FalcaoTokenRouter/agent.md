@@ -4,7 +4,7 @@
 O app SwiftUI de menu bar: painel de uso e UMA janela com duas abas — Grupos (o produto) e Medidor (os ajustes). Toda lógica de domínio vem de `CCUsageCore`; aqui é apresentação e orquestração.
 
 ## Arquivos
-- `App.swift` — cenas (MenuBarExtra, Window `home`), `AppDelegate` (política de Dock + reabrir no clique do ícone), stores estáticos, laço de rotação de 180s (`refreshUsage` + `rotateAll`, e a partir da 2ª volta a agenda da medição de 5 em 5 horas), e o `CommandGroup(replacing: .appSettings)` que devolve o ⌘,.
+- `App.swift` — cenas (MenuBarExtra opcional, Window `home`), a ilha (`applyNotch`, criada no `applicationDidFinishLaunching`), `AppDelegate` (política de Dock + reabrir no clique do ícone), stores estáticos, laço de rotação de 180s (`refreshUsage` + `rotateAll`, e a partir da 2ª volta a agenda da medição de 5 em 5 horas), e o `CommandGroup(replacing: .appSettings)` que devolve o ⌘,.
 - `Settings/HomeWindow.swift` — a janela única: `TabView` de Grupos, Histórico e Medidor. Define `HomeTab`, o store `HomeNavigation` (qual aba abrir — vem do painel, de outra cena — e `historyFocus`, a conta que o Histórico deve mostrar), `SettingsCommand` (o item de menu do ⌘,) e `HomeWindowID` (o id da cena num lugar só).
 - `Settings/HistoryView.swift` / `HistoryCard.swift` / `HistoryChart.swift` — a aba Histórico: dois gráficos de linha por conta (Swift Charts).
 - `Panel/UsagePanel.swift` — o painel do menu bar: contas por grupo, sessão (com rótulo do perfil medido) OU detalhamento da conta selecionada, valor, rodapé. `selectedAccount` mora aqui e desce como `Binding` para a tabela.
@@ -17,6 +17,7 @@ O app SwiftUI de menu bar: painel de uso e UMA janela com duas abas — Grupos (
 - `ViewState.swift` — o typealias que substitui `@State` (ver Padrões).
 - `MenuBarLabel.swift`, `GaugeMark.swift`, `Panel/Formatters.swift`, `Panel/UsageColor.swift` — apresentação.
 - `Alerts/` — notificações de limiar/reset.
+- `Notch/` — a ilha em volta do notch, que substitui o ícone da barra: janela, desenho, abas, o filhote e as fontes (música, agenda, e-mail, iPhone). Ver o `agent.md` de lá.
 - `Settings/LoginItem.swift`, `Settings/SettingsFormState.swift` — abrir no login; estado do formulário.
 
 ## Padrões
