@@ -10,9 +10,15 @@ import CCUsageCore
 /// funciona.
 final class AppDelegate: NSObject, NSApplicationDelegate {
     @MainActor var applyDockPolicy: (() -> Void)?
+    @MainActor var applyNotch: (() -> Void)?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        MainActor.assumeIsolated { applyDockPolicy?() }
+        MainActor.assumeIsolated {
+            applyDockPolicy?()
+            // A ilha é um `NSPanel`: precisa do NSApplication de pé, que no
+            // `App.init()` ainda não está.
+            applyNotch?()
+        }
     }
 
     /// Clicar no ícone do Dock sem janela aberta reabre a janela, como em
@@ -47,6 +53,8 @@ struct FalcaoTokenRouterApp: App {
     /// Qual aba a janela única abre. Store, e não `@State`: quem escolhe é o
     /// painel, de outra cena.
     @MainActor private static let navigation = HomeNavigation()
+    /// A ilha em volta do notch. Criada na primeira vez que é ligada.
+    @MainActor private static var notch: NotchController?
     init() {
         // A varredura inicial roda em task destacada, então a menu bar aparece
         // imediatamente e o painel preenche quando o disco termina de ser lido.
@@ -70,6 +78,7 @@ struct FalcaoTokenRouterApp: App {
         // garantia para o caso de o SwiftUI reordenar a subida. As duas são
         // idempotentes — setar a mesma política duas vezes não faz nada.
         delegate.applyDockPolicy = { Self.applyDockPolicy() }
+        delegate.applyNotch = { Self.applyNotch() }
         Task { @MainActor in Self.applyDockPolicy() }
         Self.store.start()
         Self.startRotation()
@@ -142,14 +151,38 @@ struct FalcaoTokenRouterApp: App {
         store.liveUsageEnabled = enabled
     }
 
+    /// Mostra ou esconde a ilha conforme a preferência.
+    @MainActor private static func applyNotch() {
+        guard settings.notch.enabled else { notch?.hide(); return }
+        if notch == nil {
+            notch = NotchController(
+                leading: { MenuBarLabel(snapshot: store.snapshot, router: router) },
+                expanded: { usagePanel },
+                onExpand: {
+                    store.panelDidOpen()
+                    router.refreshUsage()
+                })
+        }
+        notch?.show()
+    }
+
+    /// O painel de uso, o mesmo na barra de menus e na ilha.
+    @MainActor private static var usagePanel: UsagePanel {
+        UsagePanel(snapshot: store.snapshot,
+                   plan: settings.plan,
+                   canEnableLive: !settings.liveUsageEnabled,
+                   onEnableLive: { setLiveUsage(true) },
+                   router: router,
+                   navigation: navigation)
+    }
+
     var body: some Scene {
-        MenuBarExtra {
-            UsagePanel(snapshot: Self.store.snapshot,
-                       plan: Self.settings.plan,
-                       canEnableLive: !Self.settings.liveUsageEnabled,
-                       onEnableLive: { Self.setLiveUsage(true) },
-                       router: Self.router,
-                       navigation: Self.navigation)
+        // A ilha substitui o ícone de fábrica (12/2026); o ícone continua aqui
+        // para quem o liga de volta e para quando a ilha está desligada — o app
+        // nunca fica sem porta de entrada.
+        MenuBarExtra(isInserted: Binding(get: { Self.settings.notch.showsMenuBarIcon },
+                                         set: { Self.settings.notch.menuBarIcon = $0 })) {
+            Self.usagePanel
                 .onAppear {
                     Self.store.panelDidOpen()
                     // Abrir o painel é o momento em que o número velho mais
@@ -185,6 +218,9 @@ struct FalcaoTokenRouterApp: App {
                 }
                 .onChange(of: Self.settings.showInDock) { _, _ in
                     Self.applyDockPolicy()
+                }
+                .onChange(of: Self.settings.notch.enabled) { _, _ in
+                    Self.applyNotch()
                 }
         }
         .windowResizability(.contentSize)

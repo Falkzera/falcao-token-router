@@ -106,6 +106,11 @@ public final class AppSettings {
         didSet { save() }
     }
 
+    /// A ilha em volta do notch e os módulos dela (12/2026).
+    public var notch: NotchPreferences {
+        didSet { save() }
+    }
+
     /// Plano lido do keychain, quando disponível. Exposto mesmo quando o
     /// usuário escolheu outro: a divergência é informação, não erro — a
     /// detecção pode estar desatualizada depois de um upgrade de plano.
@@ -156,6 +161,7 @@ public final class AppSettings {
         // Migra em vez de descartar: quem tinha ligado não perde a escolha.
         self.alerts = stored?.alerts
             ?? ((stored?.alertsEnabled ?? false) ? .default : .off)
+        self.notch = stored?.notch ?? NotchPreferences()
     }
 
     /// `true` quando a detecção discorda do que está selecionado — a UI avisa
@@ -183,6 +189,8 @@ public final class AppSettings {
         /// gravado.
         var alertsEnabled: Bool?
         var alerts: AlertPreferences?
+        /// Ausente em payload de antes da ilha: resolve para o padrão.
+        var notch: NotchPreferences?
     }
 
     private func save() {
@@ -190,7 +198,7 @@ public final class AppSettings {
                               liveUsageEnabled: liveUsageEnabled,
                               showInDock: showInDock,
                               scheduledMeasure: scheduledMeasure,
-                              alertsEnabled: nil, alerts: alerts)
+                              alertsEnabled: nil, alerts: alerts, notch: notch)
         guard let data = try? JSONEncoder().encode(payload) else { return }
         defaults.set(data, forKey: Self.storageKey)
     }

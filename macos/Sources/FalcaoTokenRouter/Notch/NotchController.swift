@@ -1,0 +1,125 @@
+import AppKit
+import SwiftUI
+
+/// O tamanho do notch da tela, ou de uma pílula equivalente em tela sem notch.
+struct NotchGeometry: Equatable {
+    var width: CGFloat
+    var height: CGFloat
+
+    init(width: CGFloat, height: CGFloat) {
+        self.width = width
+        self.height = height
+    }
+
+    init(screen: NSScreen) {
+        if screen.safeAreaInsets.top > 0,
+           let left = screen.auxiliaryTopLeftArea, let right = screen.auxiliaryTopRightArea {
+            self.init(width: screen.frame.width - left.width - right.width, height: screen.safeAreaInsets.top)
+        } else {
+            // Tela sem notch (monitor externo, Mac antigo): a pílula ocupa a altura
+            // da barra de menus no mesmo lugar, e o app continua tendo uma porta.
+            self.init(width: 180, height: NSStatusBar.system.thickness)
+        }
+    }
+}
+
+enum NotchLayout {
+    /// Cada asa ao lado do notch: largura para o anel, a % e o nome curto da conta.
+    static let wing: CGFloat = 96
+    /// A janela tem o tamanho máximo; o desenho preto ocupa só o que o conteúdo pede.
+    static let panel = CGSize(width: 560, height: 640)
+
+    static func collapsed(_ g: NotchGeometry) -> CGSize {
+        CGSize(width: g.width + 2 * wing, height: g.height)
+    }
+}
+
+/// Estado do notch que a view observa.
+@MainActor @Observable
+final class NotchModel {
+    var geometry = NotchGeometry(width: 180, height: 32)
+    var expanded = false
+    /// Medido pela view: o painel tem a altura do conteúdo, até o teto da janela.
+    var expandedSize = CGSize(width: 360, height: 300)
+
+    var shapeSize: CGSize { expanded ? expandedSize : NotchLayout.collapsed(geometry) }
+}
+
+/// A janela do notch: um painel sem borda, acima da barra de menus, centrado no
+/// notch da tela que tem um (senão, da tela principal).
+///
+/// Substitui o `MenuBarExtra` (12/2026). O ícone da barra era a única porta do
+/// app e o macOS esconde item que não cabe numa barra cheia; o notch não disputa
+/// espaço com ninguém.
+@MainActor
+final class NotchController {
+    let model = NotchModel()
+    private let panel: NSPanel
+    private var hoverTicks = 0
+    private let onExpand: () -> Void
+
+    init<Leading: View, Expanded: View>(@ViewBuilder leading: @escaping () -> Leading,
+                                        @ViewBuilder expanded: @escaping () -> Expanded,
+                                        onExpand: @escaping () -> Void) {
+        self.onExpand = onExpand
+        panel = NotchPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel],
+                           backing: .buffered, defer: false)
+        panel.level = .mainMenu + 3
+        panel.collectionBehavior = [.canJoinAllSpaces, .stationary, .fullScreenAuxiliary, .ignoresCycle]
+        panel.backgroundColor = .clear
+        panel.isOpaque = false
+        panel.hasShadow = false
+        panel.ignoresMouseEvents = true
+        panel.contentView = NSHostingView(rootView: NotchView(model: model, leading: leading, expanded: expanded))
+        NotificationCenter.default.addObserver(forName: NSApplication.didChangeScreenParametersNotification,
+                                               object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.place() }
+        }
+        // ponytail: consulta a posição do mouse 10x/s; um monitor global de eventos
+        // se isso um dia aparecer no consumo.
+        Timer.scheduledTimer(withTimeInterval: 0.1, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.trackMouse() }
+        }
+    }
+
+    func show() {
+        place()
+        panel.orderFrontRegardless()
+    }
+
+    func hide() {
+        panel.orderOut(nil)
+        model.expanded = false
+    }
+
+    private var screen: NSScreen {
+        NSScreen.screens.first { $0.safeAreaInsets.top > 0 } ?? NSScreen.main ?? NSScreen.screens[0]
+    }
+
+    private func place() {
+        model.geometry = NotchGeometry(screen: screen)
+        let f = screen.frame, s = NotchLayout.panel
+        panel.setFrame(NSRect(x: f.midX - s.width / 2, y: f.maxY - s.height, width: s.width, height: s.height),
+                       display: true)
+    }
+
+    /// Abre quando o mouse para ~0,2s sobre o notch; fecha ao sair da área aberta.
+    private func trackMouse() {
+        guard panel.isVisible else { return }
+        let f = screen.frame, s = model.shapeSize
+        let hot = NSRect(x: f.midX - s.width / 2, y: f.maxY - s.height, width: s.width, height: s.height)
+            .insetBy(dx: -4, dy: -4)
+        let inside = hot.contains(NSEvent.mouseLocation)
+        hoverTicks = inside ? hoverTicks + 1 : 0
+        let want = model.expanded ? inside : hoverTicks >= 2
+        guard want != model.expanded else { return }
+        model.expanded = want
+        panel.ignoresMouseEvents = !want
+        if want { onExpand() }
+    }
+}
+
+/// Precisa poder virar janela-chave para os botões e menus do painel responderem.
+private final class NotchPanel: NSPanel {
+    override var canBecomeKey: Bool { true }
+}
