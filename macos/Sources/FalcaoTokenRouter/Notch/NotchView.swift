@@ -109,14 +109,14 @@ struct NotchView<Leading: View, Usage: View>: View {
         .frame(height: NotchLayout.peekHeight)
     }
 
+    /// O filhote no topo da lateral, as abas flutuando embaixo dele, e a aba
+    /// aberta ao lado.
     private var expanded: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 10) {
+        HStack(alignment: .top, spacing: 12) {
+            VStack(spacing: 10) {
                 chick(40)
-                IslandTabBar(state: island)
-                Spacer(minLength: 0)
+                IslandRail(state: island)
             }
-            .padding(.horizontal, 6)
             switch island.currentTab {
             case .usage: usage()
             case .sessions: IslandSessionsTab(state: island).frame(width: 330)

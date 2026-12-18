@@ -2,32 +2,32 @@ import AppKit
 import SwiftUI
 import CCUsageCore
 
-/// A barra de abas da ilha: só ícone, e o nome na aba aberta. A marca amarela
-/// aponta onde há algo esperando (sessão parada, e-mail não lido).
-struct IslandTabBar: View {
+/// As abas da ilha: botões redondos flutuando na lateral, um embaixo do outro.
+/// Só o ícone; o nome aparece ao parar o mouse. A marca amarela aponta onde há
+/// algo esperando (sessão parada, e-mail não lido).
+struct IslandRail: View {
     let state: IslandState
 
     var body: some View {
-        HStack(spacing: 4) {
+        VStack(spacing: 8) {
             ForEach(state.tabs) { tab in
                 let on = state.currentTab == tab
                 Button { state.tab = tab } label: {
-                    HStack(spacing: 5) {
-                        Image(systemName: tab.icon)
-                        if on { Text(title(tab)) }
-                    }
-                    .font(.caption.weight(on ? .semibold : .regular))
-                    .padding(.horizontal, on ? 10 : 8)
-                    .padding(.vertical, 5)
-                    .background(on ? Color.white.opacity(0.12) : .clear, in: .capsule)
-                    .overlay(alignment: .topTrailing) {
-                        if badge(tab) { Circle().fill(UsageColor.warning).frame(width: 6, height: 6) }
-                    }
-                    .contentShape(.capsule)
+                    Image(systemName: tab.icon)
+                        .font(.system(size: 14, weight: on ? .semibold : .regular))
+                        .foregroundStyle(on ? UsageColor.calm : .secondary)
+                        .frame(width: 36, height: 36)
+                        .glassEffect(on ? .regular.tint(UsageColor.calm.opacity(0.25)) : .regular, in: .circle)
+                        .overlay(alignment: .topTrailing) {
+                            if badge(tab) {
+                                Circle().fill(UsageColor.warning).frame(width: 8, height: 8).offset(x: -1, y: 1)
+                            }
+                        }
+                        .contentShape(.circle)
                 }
                 .buttonStyle(.plain)
-                .foregroundStyle(on ? .primary : .secondary)
-                .help(title(tab))
+                .help(Text(title(tab)))
+                .accessibilityLabel(Text(title(tab)))
             }
         }
     }
