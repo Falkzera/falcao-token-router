@@ -180,8 +180,12 @@ struct FalcaoTokenRouterApp: App {
         // A ilha substitui o ícone de fábrica (12/2026); o ícone continua aqui
         // para quem o liga de volta e para quando a ilha está desligada — o app
         // nunca fica sem porta de entrada.
+        //
+        // O `set` não grava: o SwiftUI o chama a cada desenho da cena, e gravar
+        // ali redesenha a cena, que chama o `set` de novo — estouro de pilha no
+        // lançamento (medido, 18/12/2026). Quem decide é o ajuste da ilha.
         MenuBarExtra(isInserted: Binding(get: { Self.settings.notch.showsMenuBarIcon },
-                                         set: { Self.settings.notch.menuBarIcon = $0 })) {
+                                         set: { _ in })) {
             Self.usagePanel
                 .onAppear {
                     Self.store.panelDidOpen()
