@@ -60,6 +60,7 @@ struct HomeWindow: View {
     let loginItem: LoginItem
     let alerts: AlertCoordinator
     let router: RouterConfigStore
+    let island: IslandState
     let calibratedCeiling: UInt64
 
     var body: some View {
@@ -73,7 +74,7 @@ struct HomeWindow: View {
                 .tag(HomeTab.history)
 
             SettingsView(settings: settings, router: router, form: form, loginItem: loginItem,
-                         alerts: alerts, calibratedCeiling: calibratedCeiling)
+                         alerts: alerts, island: island, calibratedCeiling: calibratedCeiling)
                 .tabItem { Label("home.tab.meter", systemImage: "gauge.with.needle") }
                 .tag(HomeTab.meter)
         }

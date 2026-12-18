@@ -239,3 +239,49 @@
 "settings.history.clear.confirm" = "Delete";
 "settings.history.cleared" = "History deleted ✓";
 "settings.history.clear.failed.format" = "Couldn't delete the history: %@";
+
+/* Island (the panel around the notch) */
+"notch.tab.usage" = "Usage";
+"notch.tab.sessions" = "Sessions";
+"notch.tab.music" = "Music";
+"notch.tab.agenda" = "Calendar";
+"notch.tab.mail" = "Mail";
+"notch.sessions.empty" = "No Claude Code session open.";
+"notch.sessions.waiting" = "Waiting for you";
+"notch.sessions.busy" = "Working";
+"notch.sessions.idle" = "Done, your turn";
+"notch.music.empty" = "Nothing playing.";
+"notch.agenda.noAccess" = "No access to Calendar.";
+"notch.agenda.allow" = "Allow access";
+"notch.agenda.empty" = "Nothing in the next 48 hours.";
+"notch.agenda.now" = "now";
+"notch.agenda.untitled" = "Untitled";
+"notch.mail.noAccess" = "To read the Mail app, give Falcão Token Router Full Disk Access and reopen it.";
+"notch.mail.openPrivacy" = "Open Full Disk Access";
+"notch.mail.empty" = "No unread mail in the inboxes.";
+"notch.mail.more.format" = "+ %d unread";
+"notch.mail.unknownSender" = "Unknown sender";
+"notch.mail.noSubject" = "(no subject)";
+"notch.phone.waiting.format" = "Claude needs you · %@";
+"notch.phone.done.format" = "Claude finished · %@";
+"notch.phone.threshold" = "An account crossed its threshold; Falcão will switch accounts.";
+"notch.phone.test.title" = "Falcão test";
+"notch.phone.test.body" = "If this showed up on your iPhone, alerts are working.";
+
+/* Settings — island */
+"settings.section.island" = "Notch island";
+"settings.island.enabled" = "Show the island at the top of the screen";
+"settings.island.enabled.detail" = "Around the notch, or as a pill at the top on screens without one. Off, the app goes back to the menu bar.";
+"settings.island.menuBar" = "Also keep the menu bar icon";
+"settings.island.music" = "Now playing";
+"settings.island.agenda" = "Upcoming meetings (Calendar)";
+"settings.island.meetingLead" = "Alert before";
+"settings.island.mail" = "Unread mail (Mail app)";
+"settings.island.phone" = "iPhone alerts";
+"settings.island.phone.detail" = "Through an iCloud reminder, when Claude needs you, finishes, or an account crosses its threshold.";
+"settings.island.away" = "Only after the Mac is idle for";
+"settings.island.away.always" = "always";
+"settings.island.phone.test" = "Send test";
+"settings.island.preview" = "Preview animations";
+"settings.island.preview.account" = "Account switch";
+"settings.island.preview.meeting" = "Meeting soon";

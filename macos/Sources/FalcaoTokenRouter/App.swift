@@ -55,6 +55,8 @@ struct FalcaoTokenRouterApp: App {
     @MainActor private static let navigation = HomeNavigation()
     /// A ilha em volta do notch. Criada na primeira vez que é ligada.
     @MainActor private static var notch: NotchController?
+    /// Sessões, música, agenda, e-mail e o humor do filhote.
+    @MainActor private static let island = IslandState(router: router, settings: settings)
     init() {
         // A varredura inicial roda em task destacada, então a menu bar aparece
         // imediatamente e o painel preenche quando o disco termina de ser lido.
@@ -155,9 +157,11 @@ struct FalcaoTokenRouterApp: App {
     @MainActor private static func applyNotch() {
         guard settings.notch.enabled else { notch?.hide(); return }
         if notch == nil {
+            island.start()
             notch = NotchController(
+                island: island,
                 leading: { MenuBarLabel(snapshot: store.snapshot, router: router) },
-                expanded: { usagePanel },
+                usage: { usagePanel },
                 onExpand: {
                     store.panelDidOpen()
                     router.refreshUsage()
@@ -208,6 +212,7 @@ struct FalcaoTokenRouterApp: App {
                        loginItem: Self.loginItem,
                        alerts: Self.alerts,
                        router: Self.router,
+                       island: Self.island,
                        calibratedCeiling: Self.store.snapshot.calibratedBlockCeiling)
                 // O store é a única fonte do denominador; as settings só
                 // publicam a intenção do usuário e esta ponte a aplica.

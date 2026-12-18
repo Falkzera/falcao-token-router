@@ -24,8 +24,10 @@ struct NotchGeometry: Equatable {
 }
 
 enum NotchLayout {
-    /// Cada asa ao lado do notch: largura para o anel, a % e o nome curto da conta.
-    static let wing: CGFloat = 96
+    /// Cada asa ao lado do notch: o filhote, o anel, a % e o nome curto da conta.
+    static let wing: CGFloat = 116
+    /// A faixa que aparece embaixo do notch fechado (música, e-mail).
+    static let peekHeight: CGFloat = 58
     /// A janela tem o tamanho máximo; o desenho preto ocupa só o que o conteúdo pede.
     static let panel = CGSize(width: 560, height: 640)
 
@@ -37,12 +39,20 @@ enum NotchLayout {
 /// Estado do notch que a view observa.
 @MainActor @Observable
 final class NotchModel {
+    let island: IslandState
     var geometry = NotchGeometry(width: 180, height: 32)
     var expanded = false
     /// Medido pela view: o painel tem a altura do conteúdo, até o teto da janela.
     var expandedSize = CGSize(width: 360, height: 300)
 
-    var shapeSize: CGSize { expanded ? expandedSize : NotchLayout.collapsed(geometry) }
+    init(island: IslandState) { self.island = island }
+
+    var shapeSize: CGSize {
+        if expanded { return expandedSize }
+        let closed = NotchLayout.collapsed(geometry)
+        guard island.peek != nil else { return closed }
+        return CGSize(width: max(closed.width, 380), height: closed.height + NotchLayout.peekHeight)
+    }
 }
 
 /// A janela do notch: um painel sem borda, acima da barra de menus, centrado no
@@ -53,14 +63,16 @@ final class NotchModel {
 /// espaço com ninguém.
 @MainActor
 final class NotchController {
-    let model = NotchModel()
+    let model: NotchModel
     private let panel: NSPanel
     private var hoverTicks = 0
     private let onExpand: () -> Void
 
-    init<Leading: View, Expanded: View>(@ViewBuilder leading: @escaping () -> Leading,
-                                        @ViewBuilder expanded: @escaping () -> Expanded,
-                                        onExpand: @escaping () -> Void) {
+    init<Leading: View, Usage: View>(island: IslandState,
+                                     @ViewBuilder leading: @escaping () -> Leading,
+                                     @ViewBuilder usage: @escaping () -> Usage,
+                                     onExpand: @escaping () -> Void) {
+        self.model = NotchModel(island: island)
         self.onExpand = onExpand
         panel = NotchPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel],
                            backing: .buffered, defer: false)
@@ -70,7 +82,7 @@ final class NotchController {
         panel.isOpaque = false
         panel.hasShadow = false
         panel.ignoresMouseEvents = true
-        panel.contentView = NSHostingView(rootView: NotchView(model: model, leading: leading, expanded: expanded))
+        panel.contentView = NSHostingView(rootView: NotchView(model: model, leading: leading, usage: usage))
         NotificationCenter.default.addObserver(forName: NSApplication.didChangeScreenParametersNotification,
                                                object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.place() }

@@ -239,3 +239,49 @@
 "settings.history.clear.confirm" = "Apagar";
 "settings.history.cleared" = "Histórico apagado ✓";
 "settings.history.clear.failed.format" = "Não foi possível apagar o histórico: %@";
+
+/* Ilha (o painel em volta do notch) */
+"notch.tab.usage" = "Uso";
+"notch.tab.sessions" = "Sessões";
+"notch.tab.music" = "Música";
+"notch.tab.agenda" = "Agenda";
+"notch.tab.mail" = "E-mail";
+"notch.sessions.empty" = "Nenhuma sessão do Claude Code aberta.";
+"notch.sessions.waiting" = "Esperando você";
+"notch.sessions.busy" = "Trabalhando";
+"notch.sessions.idle" = "Terminou, sua vez";
+"notch.music.empty" = "Nada tocando agora.";
+"notch.agenda.noAccess" = "Sem acesso ao Calendário.";
+"notch.agenda.allow" = "Permitir acesso";
+"notch.agenda.empty" = "Nada nas próximas 48 horas.";
+"notch.agenda.now" = "agora";
+"notch.agenda.untitled" = "Sem título";
+"notch.mail.noAccess" = "Para ler o app Mail, dê Acesso Total ao Disco ao Falcão Token Router e reabra o app.";
+"notch.mail.openPrivacy" = "Abrir Acesso Total ao Disco";
+"notch.mail.empty" = "Nenhum e-mail não lido nas caixas de entrada.";
+"notch.mail.more.format" = "+ %d não lidos";
+"notch.mail.unknownSender" = "Remetente desconhecido";
+"notch.mail.noSubject" = "(sem assunto)";
+"notch.phone.waiting.format" = "Claude precisa de você · %@";
+"notch.phone.done.format" = "Claude terminou · %@";
+"notch.phone.threshold" = "Uma conta passou do limiar; o Falcão vai trocar de conta.";
+"notch.phone.test.title" = "Teste do Falcão";
+"notch.phone.test.body" = "Se isto apareceu no iPhone, os avisos estão funcionando.";
+
+/* Ajustes — ilha */
+"settings.section.island" = "Ilha no notch";
+"settings.island.enabled" = "Mostrar a ilha no topo da tela";
+"settings.island.enabled.detail" = "Em volta do notch, ou como uma pílula no topo em telas sem notch. Desligada, o app volta para a barra de menus.";
+"settings.island.menuBar" = "Manter também o ícone na barra de menus";
+"settings.island.music" = "Música tocando";
+"settings.island.agenda" = "Próximas reuniões (Calendário)";
+"settings.island.meetingLead" = "Avisar antes";
+"settings.island.mail" = "E-mails não lidos (app Mail)";
+"settings.island.phone" = "Avisos no iPhone";
+"settings.island.phone.detail" = "Por um lembrete do iCloud, quando o Claude precisa de você, termina, ou uma conta passa do limiar.";
+"settings.island.away" = "Só depois de sem usar o Mac por";
+"settings.island.away.always" = "sempre";
+"settings.island.phone.test" = "Enviar teste";
+"settings.island.preview" = "Ver as animações";
+"settings.island.preview.account" = "Troca de conta";
+"settings.island.preview.meeting" = "Reunião chegando";

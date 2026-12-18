@@ -59,6 +59,7 @@ struct SettingsView: View {
     @Bindable var form: SettingsFormState
     let loginItem: LoginItem
     let alerts: AlertCoordinator
+    let island: IslandState
     /// Teto que a calibração automática encontrou — mostrado como referência
     /// para o campo manual não ser preenchido no escuro.
     let calibratedCeiling: UInt64
@@ -227,6 +228,8 @@ struct SettingsView: View {
             } message: {
                 Text("settings.history.clear.message")
             }
+
+            IslandSection(settings: settings, island: island)
 
             Section("settings.section.system") {
                 Toggle("settings.system.dock", isOn: $settings.showInDock)

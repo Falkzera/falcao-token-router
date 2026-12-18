@@ -64,6 +64,15 @@ cp "$DIST/AppIcon.icns" "$APP/Contents/Resources/AppIcon.icns"
 # script.
 cp -R "$ROOT"/Resources/*.lproj "$APP/Contents/Resources/"
 
+# A música da ilha: o adaptador do MediaRemote, carregado dentro do
+# /usr/bin/perl (ver NowPlaying/adapter.m). Universal como o app, porque o perl
+# do sistema roda na arquitetura nativa da máquina.
+NP_ARCHS=(-arch "$(uname -m)")
+[ "${#ARCHS[@]}" -gt 0 ] && NP_ARCHS=(-arch arm64 -arch x86_64)
+clang -dynamiclib -fobjc-arc -framework Foundation -O2 "${NP_ARCHS[@]}" \
+    -mmacosx-version-min=26.0 -o "$APP/Contents/Resources/np.dylib" "$ROOT/NowPlaying/adapter.m"
+cp "$ROOT/NowPlaying/now-playing.pl" "$APP/Contents/Resources/"
+
 cat > "$APP/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -84,6 +93,11 @@ cat > "$APP/Contents/Info.plist" <<PLIST
     <!-- Agent app: vive só na menu bar, sem ícone no Dock. -->
     <key>LSUIElement</key><true/>
     <key>NSHighResolutionCapable</key><true/>
+    <!-- Pedidos de permissão da ilha; a tradução fica no InfoPlist.strings. -->
+    <key>NSCalendarsFullAccessUsageDescription</key>
+    <string>Shows your upcoming meetings in the notch island.</string>
+    <key>NSRemindersFullAccessUsageDescription</key>
+    <string>Sends alerts to your iPhone through an iCloud reminder.</string>
 </dict>
 </plist>
 PLIST
