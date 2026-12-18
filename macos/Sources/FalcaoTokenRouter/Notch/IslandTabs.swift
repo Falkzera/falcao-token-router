@@ -9,14 +9,14 @@ struct IslandRail: View {
     let state: IslandState
 
     var body: some View {
-        VStack(spacing: 10) {
+        VStack(spacing: NotchLayout.railSpacing) {
             ForEach(state.tabs) { tab in
                 let on = state.currentTab == tab
                 Button { state.tab = tab } label: {
                     Image(systemName: tab.icon)
                         .font(.system(size: 14, weight: on ? .semibold : .regular))
                         .foregroundStyle(on ? UsageColor.calm : .secondary)
-                        .frame(width: 38, height: 38)
+                        .frame(width: NotchLayout.railButton, height: NotchLayout.railButton)
                         // Preto como a ilha, para ler como um pedaço solto dela.
                         .background(.black, in: .circle)
                         .overlay(Circle().strokeBorder(on ? UsageColor.calm.opacity(0.7) : .white.opacity(0.12)))

@@ -32,6 +32,16 @@ enum NotchLayout {
     static let peekHeight: CGFloat = 58
     /// A coluna de abas que flutua à esquerda da ilha aberta: botão e vão.
     static let rail: CGFloat = 50
+    /// Cada botão da coluna de abas e o vão entre eles.
+    static let railButton: CGFloat = 38
+    static let railSpacing: CGFloat = 10
+    /// O vão entre a faixa do notch e o primeiro botão da coluna.
+    static let railTop: CGFloat = 8
+
+    /// Altura da coluna de abas, que começa logo abaixo da faixa do notch.
+    static func railHeight(tabs: Int) -> CGFloat {
+        CGFloat(tabs) * railButton + CGFloat(max(tabs - 1, 0)) * railSpacing
+    }
     /// A janela tem o tamanho máximo; o desenho preto ocupa só o que o conteúdo pede.
     static let panel = CGSize(width: 680, height: 640)
 
@@ -128,9 +138,18 @@ final class NotchController {
         let f = screen.frame, s = model.shapeSize
         // Aberta, a área inclui as abas que flutuam à esquerda: ir até elas não
         // pode fechar a ilha.
-        let rail = model.expanded ? NotchLayout.rail : 0
-        let hot = NSRect(x: f.midX - s.width / 2 - rail, y: f.maxY - s.height, width: s.width + rail, height: s.height)
-            .insetBy(dx: -4, dy: -4)
+        var hot = NSRect(x: f.midX - s.width / 2, y: f.maxY - s.height, width: s.width, height: s.height)
+        // Aberta, a área inclui a coluna de abas que flutua à esquerda, na
+        // altura DELA: com uma aba curta (e-mail vazio) a coluna passa da base
+        // da ilha, e os últimos botões ficavam fora da área — ir até eles
+        // fechava a ilha antes do clique (bug real, 12/2026).
+        if model.expanded {
+            let top = model.geometry.height + NotchLayout.railTop
+            let height = top + NotchLayout.railHeight(tabs: model.island.tabs.count)
+            hot = hot.union(NSRect(x: hot.minX - NotchLayout.rail, y: f.maxY - height,
+                                   width: NotchLayout.rail, height: height))
+        }
+        hot = hot.insetBy(dx: -4, dy: -4)
         let inside = hot.contains(NSEvent.mouseLocation)
         hoverTicks = inside ? hoverTicks + 1 : 0
         let want = model.expanded ? inside : hoverTicks >= 2

@@ -40,7 +40,7 @@ struct NotchView<Leading: View, Usage: View>: View {
         .overlay(alignment: .topLeading) {
             if model.expanded {
                 IslandRail(state: island)
-                    .offset(x: -NotchLayout.rail, y: model.geometry.height + 8)
+                    .offset(x: -NotchLayout.rail, y: model.geometry.height + NotchLayout.railTop)
                     .transition(.move(edge: .trailing).combined(with: .opacity))
             }
         }

@@ -45,3 +45,4 @@ conta ativa ao lado do notch; com o mouse em cima, abre o painel de uso.
 - 2026-12-18: nenhuma rede. A capa vem só do player; players de navegador não mandam
   capa, e aí aparece uma nota no lugar.
 - 2026-12-18: ao lado do notch, o nome INTEIRO da conta e a cor só no anel (pedido do usuário). As asas crescem com o conteúdo e ficam iguais, para o notch continuar no centro.
+- 2026-12-18: a área de hover da ilha aberta inclui a coluna de abas na altura DELA (`NotchLayout.railHeight`). Com uma aba curta, a coluna passava da base da ilha e os últimos botões fechavam a ilha antes do clique.
