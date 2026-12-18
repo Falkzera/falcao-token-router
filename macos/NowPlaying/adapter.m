@@ -18,6 +18,10 @@ void np_run(void) {
     if (cmd) {
         SendCommand send = (SendCommand)dlsym(mr, "MRMediaRemoteSendCommand");
         if (send) send(atoi(cmd), nil);
+        // O envio é assíncrono (XPC): saindo na hora, o processo morre antes de
+        // a mensagem partir e o comando some sem erro. Medido: sem esta espera,
+        // play/pausa não fazia nada.
+        [[NSRunLoop currentRunLoop] runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.25]];
         puts("{}");
         return;
     }
