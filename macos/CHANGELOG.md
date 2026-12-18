@@ -27,6 +27,9 @@ All notable changes to this project are documented here. The format follows
     beside the notch before a meeting. Asks for Calendar access when turned on.
   - *Mail* lists unread inbox messages from the Mail app's local index, and a
     new one peeks below the notch. Off by default: it needs Full Disk Access.
+- **Mac usage**, off by default: CPU, memory, disk, network and battery in a
+  System tab, read from the system's own counters — for those who would rather
+  have the island than a separate system monitor.
 - **iPhone alerts**, off by default: when a session needs you or finishes, or an
   account crosses its threshold, and the Mac has been idle for a while, an
   iCloud reminder rings on the iPhone signed in to the same account.

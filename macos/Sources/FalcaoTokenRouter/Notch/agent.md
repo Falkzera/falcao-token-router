@@ -19,6 +19,7 @@ conta ativa ao lado do notch; com o mouse em cima, abre o painel de uso.
 - `IslandSources.swift` — as fontes fora do Falcão: `MusicReader` (MediaRemote via
   `/usr/bin/perl` + `np.dylib`), `Agenda` (EventKit), `MailReader` (o índice SQLite
   do Mail) e `PhoneAlerts` (lembrete com alarme no iCloud).
+- `SystemReader.swift` — contadores do Mac para a aba Sistema: CPU e rede (`SystemSample`, a conta fica em `SystemStats` no core), memória como o Monitor de Atividade, disco e bateria.
 - `FalconChick.swift` — o mascote, desenhado em vetor, e `IslandEvent`.
 - `IslandUsageLabel.swift` — o anel, a % e o nome inteiro da conta ao lado do notch. A cor fica só no anel.
 

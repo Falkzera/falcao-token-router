@@ -40,7 +40,7 @@ add accounts, and click **Activate** under *Terminal integration*.
 The app lives in a black island around the notch: the active account's usage
 beside it, and the full panel when the pointer rests on it. Its tabs float on
 the left: Usage, Sessions, and, when turned on in **Settings → Notch island**,
-Music, Calendar and Mail. A falcon chick shows what is going on: asleep, at a
+Music, Calendar, Mail and System (CPU, memory, disk, network, battery). A falcon chick shows what is going on: asleep, at a
 laptop while Claude works, waving when a session needs you.
 
 - **Menu bar instead:** turn on *Also keep the menu bar icon*, or turn the

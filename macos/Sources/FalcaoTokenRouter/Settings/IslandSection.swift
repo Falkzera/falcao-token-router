@@ -48,6 +48,8 @@ struct IslandSection: View {
                 }
             }
 
+            Toggle("settings.island.system", isOn: $settings.notch.system)
+
             Toggle("settings.island.phone", isOn: Binding(
                 get: { settings.notch.phone },
                 set: { on in

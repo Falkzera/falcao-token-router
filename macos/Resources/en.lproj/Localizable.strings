@@ -285,3 +285,11 @@
 "settings.island.preview" = "Preview animations";
 "settings.island.preview.account" = "Account switch";
 "settings.island.preview.meeting" = "Meeting soon";
+"notch.tab.system" = "System";
+"notch.system.cpu" = "CPU";
+"notch.system.memory" = "Memory";
+"notch.system.disk" = "Disk";
+"notch.system.diskFree.format" = "%@ free";
+"notch.system.network" = "Network";
+"notch.system.battery" = "Battery";
+"settings.island.system" = "Mac usage (CPU, memory, disk, network, battery)";

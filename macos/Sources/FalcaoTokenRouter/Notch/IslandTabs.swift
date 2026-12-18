@@ -42,6 +42,7 @@ struct IslandRail: View {
         case .music: "notch.tab.music"
         case .agenda: "notch.tab.agenda"
         case .mail: "notch.tab.mail"
+        case .system: "notch.tab.system"
         }
     }
 
@@ -295,5 +296,63 @@ struct IslandMailTab: View {
                     .font(.caption2).foregroundStyle(.secondary)
             }
         }
+    }
+}
+
+// MARK: - Sistema
+
+/// CPU, memória, disco, rede e bateria. As barras usam o mesmo semáforo do uso
+/// das contas: cor só quando há algo a dizer.
+struct IslandSystemTab: View {
+    let state: IslandState
+
+    var body: some View {
+        let s = state.systemStats, m = state.system
+        IslandCard {
+            meter("notch.system.cpu", s.cpu, detail: s.cpu.map(Format.percent) ?? "—")
+            meter("notch.system.memory", fraction(m.memoryUsed, m.memoryTotal),
+                  detail: "\(bytes(m.memoryUsed)) / \(bytes(m.memoryTotal))")
+            if let free = m.diskFree, let total = m.diskTotal, total > 0 {
+                meter("notch.system.disk", Double(total - free) / Double(total),
+                      detail: String(format: String(localized: "notch.system.diskFree.format"), bytes(UInt64(free))))
+            }
+            HStack {
+                Text("notch.system.network").font(.callout)
+                Spacer()
+                Label { Text(verbatim: rate(s.download)) } icon: { Image(systemName: "arrow.down") }
+                Label { Text(verbatim: rate(s.upload)) } icon: { Image(systemName: "arrow.up") }
+            }
+            .font(.caption.monospacedDigit())
+            if let b = m.battery {
+                meter("notch.system.battery", b, detail: Format.percent(b), invert: true,
+                      icon: m.charging ? "bolt.fill" : nil)
+            }
+        }
+    }
+
+    /// Bateria é ao contrário: pouca carga é que preocupa.
+    private func meter(_ title: LocalizedStringKey, _ value: Double?, detail: String,
+                       invert: Bool = false, icon: String? = nil) -> some View {
+        VStack(spacing: 4) {
+            HStack(spacing: 4) {
+                Text(title).font(.callout)
+                if let icon { Image(systemName: icon).font(.caption2).foregroundStyle(UsageColor.calm) }
+                Spacer()
+                Text(verbatim: detail).font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+            }
+            ProgressView(value: min(max(value ?? 0, 0), 1))
+                .tint(value.map { UsageColor.bar(invert ? 1 - $0 : $0) } ?? .secondary)
+        }
+    }
+
+    private func fraction(_ a: UInt64, _ b: UInt64) -> Double? { b > 0 ? Double(a) / Double(b) : nil }
+
+    private func bytes(_ n: UInt64) -> String {
+        ByteCountFormatter.string(fromByteCount: Int64(n), countStyle: .memory)
+    }
+
+    private func rate(_ v: Double?) -> String {
+        guard let v else { return "—" }
+        return ByteCountFormatter.string(fromByteCount: Int64(v), countStyle: .binary) + "/s"
     }
 }

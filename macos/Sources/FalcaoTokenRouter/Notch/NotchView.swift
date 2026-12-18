@@ -145,6 +145,7 @@ struct NotchView<Leading: View, Usage: View>: View {
                 case .music: IslandMusicTab(state: island)
                 case .agenda: IslandAgendaTab(state: island)
                 case .mail: IslandMailTab(state: island)
+                case .system: IslandSystemTab(state: island)
                 }
             }
             // A aba ocupa a largura toda da ilha, que é a do notch com as asas;

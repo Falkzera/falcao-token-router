@@ -30,6 +30,7 @@ for the space.
 | Sessions tab and "needs you" | `SessionRegistry` — the same registry as the sessions badge | yes, the registry |
 | Music | MediaRemote through `/usr/bin/perl` | no |
 | Calendar, Mail, iPhone | EventKit, the Mail index, Reminders | no |
+| System (CPU, memory, disk, network, battery) | Mach, `getifaddrs`, IOKit; the math is in the core (`SystemStats`) | the math is |
 | Falcon chick | vector drawing, `Notch/FalconChick.swift` | the design is |
 
 The mood of the chick is decided in the core (`IslandMood.resolve`), from the
@@ -58,6 +59,7 @@ What each module would use there:
 | Calendar | none built in that every user has; Outlook is the common case. Leave out at first |
 | Mail | none built in; leave out |
 | Phone alerts | no iCloud reminder equivalent; leave out |
+| System | `sysinfo` crate, or the same counters through `windows-rs` |
 
 It ships as its own pull request and its own tag (`windows-v*`), built and tried
 on a Windows machine: it cannot be tested from a Mac.

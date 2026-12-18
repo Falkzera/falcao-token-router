@@ -3,7 +3,7 @@ import CCUsageCore
 
 /// As abas da ilha aberta. A primeira é o painel de uso do Falcão.
 enum IslandTab: String, CaseIterable, Identifiable {
-    case usage, sessions, music, agenda, mail
+    case usage, sessions, music, agenda, mail, system
     var id: String { rawValue }
 
     var icon: String {
@@ -13,6 +13,7 @@ enum IslandTab: String, CaseIterable, Identifiable {
         case .music: "music.note"
         case .agenda: "calendar"
         case .mail: "envelope.fill"
+        case .system: "cpu"
         }
     }
 }
@@ -40,6 +41,8 @@ final class IslandState {
     /// Para ver a animação de reunião sem ter uma (botão dos Ajustes).
     var meetingPreviewUntil = Date.distantPast
     var now = Date.now
+    var systemStats = SystemStats()
+    var system = SystemSnapshot()
     var agendaGranted = false
     var phoneGranted = false
 
@@ -55,6 +58,7 @@ final class IslandState {
     @ObservationIgnored private var lastStatus: [Int32: LiveSession.Status]?
     @ObservationIgnored private var lastActive: [UUID: UUID] = [:]
     @ObservationIgnored private var wasOver = false
+    @ObservationIgnored private var lastSample: SystemSample?
 
     init(router: RouterConfigStore, settings: AppSettings) {
         self.router = router
@@ -70,6 +74,7 @@ final class IslandState {
             case .music: prefs.music
             case .agenda: prefs.agenda
             case .mail: prefs.mail
+            case .system: prefs.system
             }
         }
     }
@@ -102,6 +107,15 @@ final class IslandState {
         refreshSessions()
         refreshAccounts()
         if prefs.music { refreshMusic() } else { music = nil }
+        if prefs.system { refreshSystem() } else { lastSample = nil }
+    }
+
+    /// Leituras de microssegundos (contadores do kernel): cabem na fila principal.
+    private func refreshSystem() {
+        let sample = SystemReader.sample()
+        systemStats = .between(lastSample, sample)
+        lastSample = sample
+        system = SystemReader.snapshot()
     }
 
     // MARK: - Sessões e contas

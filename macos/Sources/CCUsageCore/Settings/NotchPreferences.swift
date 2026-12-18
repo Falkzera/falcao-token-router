@@ -16,6 +16,9 @@ public struct NotchPreferences: Codable, Equatable, Sendable {
     public var agenda = true
     public var mail = false
     public var phone = false
+    /// CPU, memória, disco, rede e bateria do Mac. Fora do assunto do app, por
+    /// isso desligado de fábrica: é para quem quer a ilha no lugar de um monitor.
+    public var system = false
     /// Minutos antes da reunião em que a ilha começa a contagem.
     public var meetingLead = 10
     /// O iPhone só é avisado depois desse tempo sem teclado e mouse no Mac
@@ -35,6 +38,7 @@ public struct NotchPreferences: Codable, Equatable, Sendable {
         agenda = try c.decodeIfPresent(Bool.self, forKey: .agenda) ?? d.agenda
         mail = try c.decodeIfPresent(Bool.self, forKey: .mail) ?? d.mail
         phone = try c.decodeIfPresent(Bool.self, forKey: .phone) ?? d.phone
+        system = try c.decodeIfPresent(Bool.self, forKey: .system) ?? d.system
         meetingLead = try c.decodeIfPresent(Int.self, forKey: .meetingLead) ?? d.meetingLead
         awayMinutes = try c.decodeIfPresent(Int.self, forKey: .awayMinutes) ?? d.awayMinutes
     }
