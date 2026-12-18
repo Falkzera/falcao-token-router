@@ -65,9 +65,14 @@ struct NotchView<Leading: View, Usage: View>: View {
             }
             .fixedSize()
             .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { model.wing = $0 + 20 }
-            .frame(width: max(model.wing, NotchLayout.wing))
+            // Cada lado encostado na sua ponta, com o mesmo respiro: centrado,
+            // o conteúdo flutuava no meio da asa e os dois lados desalinhavam.
+            .padding(.leading, NotchLayout.edge)
+            .frame(width: max(model.wing, NotchLayout.wing), alignment: .leading)
             Spacer(minLength: model.geometry.width)
-            right.frame(width: max(model.wing, NotchLayout.wing))
+            right
+                .padding(.trailing, NotchLayout.edge)
+                .frame(width: max(model.wing, NotchLayout.wing), alignment: .trailing)
         }
     }
 
@@ -125,12 +130,14 @@ struct NotchView<Leading: View, Usage: View>: View {
     }
 
     private var expanded: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            // Na largura do notch fechado e centrada: o filhote fica exatamente
-            // onde estava, a ilha cresce embaixo dele.
+        VStack(spacing: 8) {
+            // A faixa tem a largura do notch fechado e avança sobre a margem da
+            // ilha (o `frame` menor a centra e deixa transbordar igual dos dois
+            // lados). Se ocupasse a largura toda, a ilha ficaria 28 pontos mais
+            // larga que a aba, e a aba encostaria à esquerda.
             wings
                 .frame(width: NotchLayout.collapsed(model.geometry, wing: model.wing).width, height: model.geometry.height)
-                .frame(maxWidth: .infinity)
+                .frame(width: contentWidth)
             Group {
                 switch island.currentTab {
                 case .usage: usage()

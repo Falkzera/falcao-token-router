@@ -26,6 +26,8 @@ struct NotchGeometry: Equatable {
 enum NotchLayout {
     /// A asa mínima ao lado do notch. Cresce com o conteúdo (o nome da conta).
     static let wing: CGFloat = 80
+    /// O respiro entre o conteúdo das asas e a ponta da ilha.
+    static let edge: CGFloat = 10
     /// A faixa que aparece embaixo do notch fechado (música, e-mail).
     static let peekHeight: CGFloat = 58
     /// A coluna de abas que flutua à esquerda da ilha aberta: botão e vão.
