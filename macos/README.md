@@ -1,8 +1,8 @@
 # Falcão Token Router — macOS
 
-The macOS app: a menu bar item that keeps several Claude Code accounts in groups
-and swaps the active one when it hits the threshold, without ending your
-session. What the product *is* and why it works is in the
+The macOS app: an island around the notch (or the menu bar, if you prefer)
+that keeps several Claude Code accounts in groups and swaps the active one when
+it hits the threshold, without ending your session. What the product *is* and why it works is in the
 [root README](../README.md); this file is how to install it, run it and build it
 on a Mac.
 
@@ -31,9 +31,30 @@ Or open it, let macOS block it, then **System Settings → Privacy & Security �
 Open Anyway**. If macOS says the app is *damaged*, that is the quarantine flag,
 not a bad download — the command above fixes it.
 
-Then open the window (the app shows in the menu bar; **Settings → System → Show
-in Dock** makes it a regular app), create a group, add accounts, and click
-**Activate** under *Terminal integration*.
+Then open the window (rest the pointer on the notch and pick **Groups**;
+**Settings → System → Show in Dock** makes it a regular app), create a group,
+add accounts, and click **Activate** under *Terminal integration*.
+
+### The notch island
+
+The app lives in a black island around the notch: the active account's usage
+beside it, and the full panel when the pointer rests on the notch. Its tabs float on
+the left: Usage, Sessions, and, when turned on in **Settings → Notch island**,
+Music, Calendar, Mail and System (CPU, memory, disk, network, battery). A falcon chick shows what is going on: asleep, at a
+laptop while Claude works, waving when a session needs you.
+
+- **Menu bar instead:** turn on *Also keep the menu bar icon*, or turn the
+  island off — the icon comes back on its own.
+- Every module that needs a permission starts **off**, and asks only when you
+  turn it on.
+- **Mail** needs Full Disk Access (the Mail app keeps its index in a protected
+  folder). **Calendar** and **iPhone alerts** ask for Calendar and Reminders
+  access when turned on. iPhone alerts are iCloud reminders, so they reach the
+  iPhone signed in to the same Apple Account.
+- The app is signed ad hoc until notarization lands, so macOS forgets these
+  permissions on every update: grant them again after installing a new version.
+
+How it is built, and what it would take on Windows: [docs/ISLAND.md](../docs/ISLAND.md).
 
 > **Open a new terminal afterwards.** The integration is a shell function that
 > shadows the binary. In a terminal opened before the install, `claude trabalho`

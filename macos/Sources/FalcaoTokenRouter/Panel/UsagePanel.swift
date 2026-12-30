@@ -41,7 +41,9 @@ struct UsagePanel: View {
                 footer
             }
             .padding(16)
-            .frame(width: 330)
+            // 330 na barra de menus (o tamanho ideal, que o MenuBarExtra usa);
+            // na ilha ele estica até a largura dela, que cresce com o notch.
+            .frame(minWidth: 330, idealWidth: 330, maxWidth: .infinity)
         }
     }
 

@@ -15,7 +15,7 @@ let package = Package(
             "Pricing/agent.md", "Settings/agent.md", "StatusLine/agent.md", "Usage/agent.md",
         ]),
         .executableTarget(name: "FalcaoTokenRouter", dependencies: ["CCUsageCore"], exclude: [
-            "agent.md", "Alerts/agent.md", "Panel/agent.md", "Settings/agent.md",
+            "agent.md", "Alerts/agent.md", "Notch/agent.md", "Panel/agent.md", "Settings/agent.md",
         ]),
         // A CLI que o app empacota: `statusline` (o sensor de uso, sem rede),
         // `launch <grupo>` (sobe a sessão no grupo), `is-group` (usado pela função

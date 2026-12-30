@@ -15,6 +15,12 @@ struct MenuBarLabel: View {
 
     /// A conta e a fração que a barra mostra, do mundo novo quando há grupos.
     private var headline: (name: String, fraction: Double?)? {
+        Self.headline(router: router).map { (tiny($0.name), $0.fraction) }
+    }
+
+    /// O nome inteiro e a fração da conta que a barra nomeia. A ilha usa a
+    /// mesma escolha, com o nome inteiro: ao lado do notch há espaço.
+    @MainActor static func headline(router: RouterConfigStore) -> (name: String, fraction: Double?)? {
         // Grupo padrão primeiro; se não houver, o primeiro grupo com uma ativa.
         let groups = router.config.groups
         guard !groups.isEmpty else { return nil }
@@ -22,7 +28,7 @@ struct MenuBarLabel: View {
         for group in [preferred].compactMap({ $0 }) + groups {
             if let accountID = router.activeByGroup[group.id],
                let account = router.config.account(accountID) {
-                return (tiny(account.label), router.usageSnapshot[accountID])
+                return (account.label, router.usageSnapshot[accountID])
             }
         }
         return nil
