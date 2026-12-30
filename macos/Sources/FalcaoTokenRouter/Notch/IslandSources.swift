@@ -167,6 +167,8 @@ func secondsSinceInput() -> Double {
 final class PhoneAlerts: @unchecked Sendable {  // idem `Agenda`
     private let store = EKEventStore()
     private let listName = "Falcão"
+    /// Onde fica o identificador da lista que o app criou.
+    private let listKey = "phoneAlertsListID"
     var granted: Bool { EKEventStore.authorizationStatus(for: .reminder) == .fullAccess }
 
     func requestAccess() async {
@@ -174,13 +176,20 @@ final class PhoneAlerts: @unchecked Sendable {  // idem `Agenda`
     }
 
     /// A lista na mesma conta da lista padrão (o iCloud, normalmente); cria se faltar.
+    ///
+    /// Reconhecida pelo identificador guardado, nunca pelo nome: `cleanup` apaga
+    /// o que há nela, e adotar uma lista "Falcão" que a pessoa já tivesse apagaria
+    /// os lembretes dela. O iCloud pode trocar o identificador numa sincronização
+    /// completa; aí nasce outra lista, e lista repetida é melhor que lembrete perdido.
     private func list() throws -> EKCalendar {
-        if let l = store.calendars(for: .reminder).first(where: { $0.title == listName }) { return l }
+        if let id = UserDefaults.standard.string(forKey: listKey),
+           let l = store.calendar(withIdentifier: id) { return l }
         let l = EKCalendar(for: .reminder, eventStore: store)
         l.title = listName
         l.source = store.defaultCalendarForNewReminders()?.source
             ?? store.sources.first { $0.sourceType == .calDAV }
         try store.saveCalendar(l, commit: true)
+        UserDefaults.standard.set(l.calendarIdentifier, forKey: listKey)
         return l
     }
 
